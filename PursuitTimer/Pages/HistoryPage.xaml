@@ -7,7 +7,11 @@
              x:Class="PursuitTimer.Pages.HistoryPage"
              x:DataType="pageModels:HistoryPageModel"
              Title="{x:Static res:AppResources.History}"
+             SafeAreaEdges="Container"
              Padding="2">
+    <!-- Since .NET 10 a ContentPage is edge-to-edge by default. The other pages are
+         kept clear of the status bar by their root layout, but this page's root is a
+         CollectionView, so the page itself has to respect the system bars. -->
     <ContentPage.BindingContext>
         <pageModels:HistoryPageModel/>
     </ContentPage.BindingContext>
