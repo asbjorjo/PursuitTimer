@@ -258,11 +258,12 @@ public abstract partial class AppTest
     }
 
     /// <summary>
-    /// Drags a finger across an element from right to left in small steps.
+    /// Drags a finger across an element from right to left in small steps,
+    /// at the height of <paramref name="at"/> when given.
     /// </summary>
-    protected void SwipeLeft(AppiumElement element)
+    protected void SwipeLeft(AppiumElement element, AppiumElement at = null)
     {
-        (int _, int y) = Center(element);
+        (int _, int y) = Center(at ?? element);
         int startX = element.Location.X + element.Size.Width * 9 / 10;
         int endX = element.Location.X + element.Size.Width / 10;
         const int steps = 10;

@@ -81,14 +81,23 @@ public class HistoryTests(AppFixture fixture) : AppTest(fixture)
         int before = HistoryCount();
         Assert.True(before >= 2);
 
-        SwipeLeft(RowLabel(1));
+        // Swipe across the whole row, at the height of its lower label.
+        SwipeLeft(FindAll("HistoryRow")[1], RowLabel(1));
 
         AppiumElement delete = null;
         bool shown = WaitFor(() => (delete = FindAll("HistoryDelete").FirstOrDefault()
             ?? App.FindElements(MobileBy.AndroidUIAutomator("new UiSelector().textMatches(\"(?i)delete\")")).FirstOrDefault()) != null, Timeout);
         if (!shown) Fail("No element showing Delete");
-        delete.Click();
+        string where = $"Delete at {delete.Location} size {delete.Size}";
 
-        Assert.True(WaitFor(() => FindAll("HistoryRow").Count == before - 1, Timeout));
+        delete.Click();
+        if (WaitFor(() => FindAll("HistoryRow").Count == before - 1, TimeSpan.FromSeconds(3))) return;
+
+        // The swipe view handles taps on its items itself, so try a plain touch too.
+        Tap(delete);
+        if (!WaitFor(() => FindAll("HistoryRow").Count == before - 1, Timeout))
+        {
+            Fail($"Session not deleted. {where}; rows {FindAll("HistoryRow").Count}, expected {before - 1}");
+        }
     }
 }
