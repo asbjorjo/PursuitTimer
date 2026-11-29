@@ -88,12 +88,13 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          # Keep the screen on and unlocked, run the tests, then save the device log
+          # Keep the screen on, hide "isn't responding" dialogs, run the tests, then save the device log
           # whether or not they pass and keep their exit code.
           script: |
             adb shell svc power stayon true
             adb shell settings put system screen_off_timeout 2147483647
-            adb shell input keyevent 82
+            adb shell settings put global hide_error_dialogs 1
+            adb shell input keyevent KEYCODE_WAKEUP
             dotnet test --project PursuitTimer.UITests --no-build --report-xunit-trx --results-directory TestResults; status=$?; adb logcat -d > logcat.txt; exit $status
 
       - name: Upload results

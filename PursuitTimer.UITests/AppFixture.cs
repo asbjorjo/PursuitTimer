@@ -97,6 +97,8 @@ public abstract partial class AppTest
         Assert.SkipWhen(fixture.Driver == null, fixture.SkipReason ?? "");
         App = fixture.Driver;
 
+        DismissSystemDialog();
+
         if (!_popupHandled)
         {
             // The "what's new" popup shows on the first launch of a version.
@@ -112,7 +114,12 @@ public abstract partial class AppTest
     protected AppiumElement Find(string automationId)
     {
         AppiumElement element = null;
-        bool found = WaitFor(() => (element = FindAll(automationId).FirstOrDefault()) != null, Timeout);
+        bool found = WaitFor(() =>
+        {
+            element = FindAll(automationId).FirstOrDefault();
+            if (element == null) DismissSystemDialog();
+            return element != null;
+        }, Timeout);
         if (!found) Fail($"No element with AutomationId {automationId}");
         return element;
     }
@@ -133,6 +140,21 @@ public abstract partial class AppTest
     }
 
     protected bool Exists(string automationId) => FindAll(automationId).Count > 0;
+
+    /// <summary>
+    /// Emulators on CI sometimes show "... isn't responding" for the launcher or
+    /// system UI, covering the app. Picks Wait so the app is visible again.
+    /// Returns true when a dialog was dismissed.
+    /// </summary>
+    protected bool DismissSystemDialog()
+    {
+        AppiumElement wait = App.FindElements(MobileBy.Id("android:id/aerr_wait")).FirstOrDefault();
+        if (wait == null) return false;
+
+        wait.Click();
+        if (App.CurrentPackage != AppFixture.Package) App.ActivateApp(AppFixture.Package);
+        return true;
+    }
 
     /// <summary>
     /// Fails the test with what is on screen: the page source goes into the message,
@@ -195,7 +217,12 @@ public abstract partial class AppTest
     protected AppiumElement FindText(string text)
     {
         AppiumElement element = null;
-        bool found = WaitFor(() => (element = TryFindText(text)) != null, Timeout);
+        bool found = WaitFor(() =>
+        {
+            element = TryFindText(text);
+            if (element == null) DismissSystemDialog();
+            return element != null;
+        }, Timeout);
         if (!found) Fail($"No element showing {text}");
         return element;
     }
