@@ -204,4 +204,40 @@
   <data name="NoSessions" xml:space="preserve">
     <value>Ingen lagrede økter ennå</value>
   </data>
+  <data name="ColorAbove" xml:space="preserve">
+    <value>Over mål</value>
+  </data>
+  <data name="ColorWithin" xml:space="preserve">
+    <value>Innenfor mål</value>
+  </data>
+  <data name="ColorBelow" xml:space="preserve">
+    <value>Under mål</value>
+  </data>
+  <data name="ColorCustom" xml:space="preserve">
+    <value>Egen</value>
+  </data>
+  <data name="ColorHue" xml:space="preserve">
+    <value>Fargetone</value>
+  </data>
+  <data name="ColorSaturation" xml:space="preserve">
+    <value>Metning</value>
+  </data>
+  <data name="ColorBrightness" xml:space="preserve">
+    <value>Lysstyrke</value>
+  </data>
+  <data name="ResetColors" xml:space="preserve">
+    <value>Tilbakestill farger</value>
+  </data>
+  <data name="ColorsSameAboveWithin" xml:space="preserve">
+    <value>Over og innenfor mål har samme farge.</value>
+  </data>
+  <data name="ColorsSameAboveBelow" xml:space="preserve">
+    <value>Over og under mål har samme farge.</value>
+  </data>
+  <data name="ColorsSameWithinBelow" xml:space="preserve">
+    <value>Innenfor og under mål har samme farge.</value>
+  </data>
+  <data name="ColorsSameAll" xml:space="preserve">
+    <value>Alle tre har samme farge.</value>
+  </data>
 </root>

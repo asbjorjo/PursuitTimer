@@ -26,6 +26,14 @@ public class TimingSession
     public bool HasSplits { get => _splits.Count > 0; }
     public bool HasTarget { get => _target.Target > TimeSpan.Zero; }
 
+    /// <summary>
+    /// Use a new target from now on. Splits already taken keep the deltas they had.
+    /// </summary>
+    public void ChangeTarget(TimingTarget target)
+    {
+        _target = target;
+    }
+
     public void AddSplit()
     {
         AddSplit(DateTime.UtcNow);
