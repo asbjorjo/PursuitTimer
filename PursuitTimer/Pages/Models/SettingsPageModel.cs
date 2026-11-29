@@ -28,15 +28,14 @@ public partial class SettingsPageModel : ObservableObject
     {
         get
         {
-            bool aboveWithin = ColorHelper.SameColor(ColorAbove, ColorWithin);
-            bool aboveBelow = ColorHelper.SameColor(ColorAbove, ColorBelow);
-            bool withinBelow = ColorHelper.SameColor(ColorWithin, ColorBelow);
-
-            if (aboveWithin && aboveBelow) return AppResources.ColorsSameAll;
-            if (aboveWithin) return AppResources.ColorsSameAboveWithin;
-            if (aboveBelow) return AppResources.ColorsSameAboveBelow;
-            if (withinBelow) return AppResources.ColorsSameWithinBelow;
-            return string.Empty;
+            return ColorHelper.FindClash(ColorAbove, ColorWithin, ColorBelow) switch
+            {
+                ColorClash.All => AppResources.ColorsSameAll,
+                ColorClash.AboveWithin => AppResources.ColorsSameAboveWithin,
+                ColorClash.AboveBelow => AppResources.ColorsSameAboveBelow,
+                ColorClash.WithinBelow => AppResources.ColorsSameWithinBelow,
+                _ => string.Empty,
+            };
         }
     }
 
