@@ -9,22 +9,44 @@ namespace PursuitTimer.Helpers;
 /// Stores finished sessions, one JSON file per session, in the sessions folder
 /// under AppDataDirectory. A session's id is its UTC start time, which is also
 /// its file name, so ids sort by time and archiving the same session twice
-/// overwrites the same file.
+/// replaces the same file.
 /// </summary>
 public static class SessionHistoryHelper
 {
     private const string IdFormat = "yyyyMMdd-HHmmssfff";
     private static readonly string _directory = FilePathHelper.GetFilePath("sessions");
 
-    public static void Archive(TimingSession session)
+    /// <summary>
+    /// Moves <paramref name="sourceFile"/>, the saved copy of <paramref name="session"/>,
+    /// into history. A rename needs no free space, so this still works on a full
+    /// device, and a session can never be left half written. If the move fails,
+    /// a fresh copy is written instead.
+    /// </summary>
+    public static void Archive(TimingSession session, string sourceFile)
     {
         if (session == null || !session.HasSplits) return;
+
+        string id = session.StartTime.ToUniversalTime().ToString(IdFormat, CultureInfo.InvariantCulture);
+        string target = PathFor(id);
 
         try
         {
             Directory.CreateDirectory(_directory);
-            string id = session.StartTime.ToUniversalTime().ToString(IdFormat, CultureInfo.InvariantCulture);
-            File.WriteAllText(PathFor(id), JsonSerializer.Serialize(session));
+
+            if (File.Exists(sourceFile))
+            {
+                File.Move(sourceFile, target, overwrite: true);
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Debug.WriteLine($"Could not move session into history: {ex.Message}");
+        }
+
+        try
+        {
+            File.WriteAllText(target, JsonSerializer.Serialize(session));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
