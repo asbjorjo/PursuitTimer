@@ -36,9 +36,9 @@ public static class TimingSessionHelper
 
     public static TimingSession ResetTimingSession()
     {
-        // Archive the outgoing session before the live file is overwritten,
-        // so a crash between the two steps loses nothing.
-        SessionHistoryHelper.Archive(GetTimingSession());
+        // Move the live file into history before a new one is written, so a
+        // crash between the two steps loses nothing.
+        SessionHistoryHelper.Archive(GetTimingSession(), _fileName);
         SessionHistoryHelper.Prune(SettingsHelper.GetHistoryCutoff());
 
         TimingSession session = new() { Target = TimingTargetHelper.GetTimingTarget() };
