@@ -24,9 +24,15 @@ public partial class HistoryPage : ContentPage
 
     private void OnDeleteInvoked(object sender, EventArgs e)
     {
-        if (sender is BindableObject { BindingContext: SessionSummary session })
+        // A swipe item does not always get its row's binding context on Android,
+        // so look up the tree for the session too.
+        for (Element element = sender as Element; element is not null; element = element.Parent)
         {
-            model.Delete(session);
+            if (element.BindingContext is SessionSummary session)
+            {
+                model.Delete(session);
+                return;
+            }
         }
     }
 }
