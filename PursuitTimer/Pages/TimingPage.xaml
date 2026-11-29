@@ -11,7 +11,7 @@
         <pageModels:TimingPageModel/>
     </ContentPage.BindingContext>
 
-    <Grid>
+    <Grid AutomationId="TimingArea">
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
@@ -19,6 +19,7 @@
             <TapGestureRecognizer Command="{Binding SplitCommand}"/>
         </Grid.GestureRecognizers>
         <Label
+            AutomationId="TimingText"
             BackgroundColor="{Binding TimingColor}"
             FontAttributes="Bold"
             FontSize="{Binding TextSize}"

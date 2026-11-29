@@ -9,7 +9,7 @@
     <toolkit:Popup.BindingContext>
         <pageModels:ChangesPageModel />
     </toolkit:Popup.BindingContext>
-    <VerticalStackLayout>
+    <VerticalStackLayout AutomationId="ChangesPopup">
         <Label
             VerticalOptions="Center" 
             HorizontalOptions="Center"

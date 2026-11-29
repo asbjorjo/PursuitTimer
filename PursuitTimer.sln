@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PursuitTimer.Core", "Pursui
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PursuitTimer.Tests", "PursuitTimer.Tests\PursuitTimer.Tests.csproj", "{F2F75BE1-25E3-4C19-A015-1567EA1B04D6}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PursuitTimer.UITests", "PursuitTimer.UITests\PursuitTimer.UITests.csproj", "{FC697BC2-3D0F-41A1-AD1C-F5AF75E563DB}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -56,6 +58,18 @@ Global
 		{F2F75BE1-25E3-4C19-A015-1567EA1B04D6}.Release|x64.Build.0 = Release|Any CPU
 		{F2F75BE1-25E3-4C19-A015-1567EA1B04D6}.Release|x86.ActiveCfg = Release|Any CPU
 		{F2F75BE1-25E3-4C19-A015-1567EA1B04D6}.Release|x86.Build.0 = Release|Any CPU
+		{FC697BC2-3D0F-41A1-AD1C-F5AF75E563DB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FC697BC2-3D0F-41A1-AD1C-F5AF75E563DB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FC697BC2-3D0F-41A1-AD1C-F5AF75E563DB}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{FC697BC2-3D0F-41A1-AD1C-F5AF75E563DB}.Debug|x64.Build.0 = Debug|Any CPU
+		{FC697BC2-3D0F-41A1-AD1C-F5AF75E563DB}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{FC697BC2-3D0F-41A1-AD1C-F5AF75E563DB}.Debug|x86.Build.0 = Debug|Any CPU
+		{FC697BC2-3D0F-41A1-AD1C-F5AF75E563DB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FC697BC2-3D0F-41A1-AD1C-F5AF75E563DB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FC697BC2-3D0F-41A1-AD1C-F5AF75E563DB}.Release|x64.ActiveCfg = Release|Any CPU
+		{FC697BC2-3D0F-41A1-AD1C-F5AF75E563DB}.Release|x64.Build.0 = Release|Any CPU
+		{FC697BC2-3D0F-41A1-AD1C-F5AF75E563DB}.Release|x86.ActiveCfg = Release|Any CPU
+		{FC697BC2-3D0F-41A1-AD1C-F5AF75E563DB}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -22,6 +22,7 @@
                         <ColumnDefinition Width="0.5*" />
                     </Grid.ColumnDefinitions>
                     <Label
+                            AutomationId="SummarySplit"
                             Text="{Binding Split, StringFormat='{0:mm}:{0:ss}.{0:fff}'}" 
                             FontSize="32"
                             Margin="15,0"
@@ -40,6 +41,7 @@
                         <ColumnDefinition Width="0.5*" />
                     </Grid.ColumnDefinitions>
                     <Label
+                            AutomationId="SummarySplit"
                             Text="{Binding Split, StringFormat='{0:mm}:{0:ss}.{0:fff}'}" 
                             FontSize="32"
                             Margin="15,0"
@@ -58,6 +60,7 @@
                         <ColumnDefinition Width="0.5*" />
                     </Grid.ColumnDefinitions>
                     <Label
+                            AutomationId="SummarySplit"
                             Text="{Binding Split, StringFormat='{0:mm}:{0:ss}.{0:fff}'}" 
                             FontSize="32"
                             Margin="15,0"
@@ -89,6 +92,7 @@
             Margin="15,4"
             IsVisible="{Binding IsPastSession}">
             <Label
+                AutomationId="SummarySessionStart"
                 FontSize="24"
                 Text="{Binding SessionStart, StringFormat='{0:g}'}"/>
             <Label
@@ -107,9 +111,10 @@
 
         <ScrollView
             Grid.Row="1">
-            <CollectionView ItemsSource="{Binding Path=SplitTimes}" ItemTemplate="{StaticResource SplitSummaryTemplate}" />
+            <CollectionView AutomationId="SummarySplits" ItemsSource="{Binding Path=SplitTimes}" ItemTemplate="{StaticResource SplitSummaryTemplate}" />
         </ScrollView>
         <Label
+            AutomationId="SummaryTotal"
             Grid.Row="2"
             FontSize="32"
             Margin="15,0"
