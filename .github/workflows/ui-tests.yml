@@ -1,0 +1,98 @@
+name: UI Tests
+
+# Android UI tests with Appium on an emulator. Started by hand only, because
+# emulator runs are slow. Builds a Debug APK: no signing, no secrets, and
+# nothing is published.
+
+on:
+  workflow_dispatch:
+    inputs:
+      api-level:
+        description: Android API level for the emulator
+        default: '34'
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  android-ui-tests:
+    runs-on: ubuntu-latest
+    name: Android UI Tests
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Nerdbank.GitVersioning needs the history.
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup dotnet
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android --ignore-failed-sources
+
+      # Only the Android target, since iOS can't be restored on Linux. Assemblies are
+      # embedded so the APK runs on its own, without fast deployment.
+      - name: Build Debug APK
+        run: >
+          dotnet build PursuitTimer -c Debug -f net11.0-android
+          -p:TargetFrameworks=net11.0-android
+          -p:EmbedAssembliesIntoApk=true
+          -p:AndroidPackageFormat=apk
+
+      - name: Build UI tests
+        run: dotnet build PursuitTimer.UITests
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install and start Appium
+        run: |
+          npm install -g appium
+          appium driver install uiautomator2
+          nohup appium --log appium.log > /dev/null 2>&1 &
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run UI tests on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          PURSUITTIMER_APK: PursuitTimer/bin/Debug/net11.0-android/me.veloti.pursuittimer-Signed.apk
+          PURSUITTIMER_UITESTS_REQUIRED: '1'
+        with:
+          api-level: ${{ inputs.api-level }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: dotnet test --project PursuitTimer.UITests --no-build --report-xunit-trx --results-directory TestResults
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-results
+          path: |
+            TestResults
+            appium.log

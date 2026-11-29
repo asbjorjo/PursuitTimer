@@ -13,10 +13,12 @@
     </ContentPage.BindingContext>
 
     <CollectionView
+        AutomationId="HistoryList"
         ItemsSource="{Binding Sessions}"
         SelectionMode="None">
         <CollectionView.EmptyView>
             <Label
+                AutomationId="HistoryEmpty"
                 Text="{x:Static res:AppResources.NoSessions}"
                 FontSize="24"
                 Margin="15"
@@ -29,12 +31,14 @@
                     <SwipeView.RightItems>
                         <SwipeItems>
                             <SwipeItem
+                                AutomationId="HistoryDelete"
                                 Text="{x:Static res:AppResources.Delete}"
                                 BackgroundColor="Red"
                                 Invoked="OnDeleteInvoked"/>
                         </SwipeItems>
                     </SwipeView.RightItems>
                     <Grid
+                        AutomationId="HistoryRow"
                         Padding="15,8"
                         RowDefinitions="Auto,Auto"
                         ColumnDefinitions="*,Auto">

@@ -31,6 +31,7 @@
                 FontSize="24"/>
             <Entry 
                 x:Name="TargetEntry"
+                AutomationId="TargetEntry"
                 FontSize="24"
                 Keyboard="Numeric" 
                 Text="{Binding Target, StringFormat='{0:F2}'}" />
@@ -42,6 +43,7 @@
                 FontSize="24"/>
             <Entry 
                 x:Name="ToleranceEntry"
+                AutomationId="ToleranceUnderEntry"
                 FontSize="24"
                 Keyboard="Numeric" 
                 Text="{Binding ToleranceUnder, StringFormat='{0:F2}'}" />
@@ -53,6 +55,7 @@
                 FontSize="24"/>
             <Entry 
                 x:Name="TolerancePositiveEntry"
+                AutomationId="ToleranceOverEntry"
                 FontSize="24"
                 Keyboard="Numeric" 
                 Text="{Binding ToleranceOver, StringFormat='{0:F2}'}" />
@@ -66,6 +69,7 @@
             />
             <Switch
                 x:Name="MonochromeSwitch"
+                AutomationId="MonochromeSwitch"
                 IsToggled="{Binding Monochrome}"
             />
         </FlexLayout>
@@ -78,6 +82,7 @@
             />
             <Picker
                 x:Name="RetentionPicker"
+                AutomationId="RetentionPicker"
                 FontSize="24"
                 ItemsSource="{Binding RetentionOptions}"
                 SelectedItem="{Binding SelectedRetention}"
@@ -109,6 +114,7 @@
                 Text="{Binding DuplicateColorWarning}"
                 IsVisible="{Binding HasDuplicateColors}"/>
             <Button
+                AutomationId="ResetColorsButton"
                 HorizontalOptions="Start"
                 FontSize="18"
                 Text="{x:Static strings:AppResources.ResetColors}"
@@ -122,6 +128,7 @@
                     Grid.Row="1">
             <Button
                 x:Name="CancelBtn"
+                AutomationId="CancelButton"
                 FlexLayout.Basis="50%"
                 FontSize="24"
                 Text="{x:Static strings:AppResources.Cancel}"
@@ -129,6 +136,7 @@
                 Command="{Binding CancelCommand}"/>
             <Button
                 x:Name="SaveBtn"
+                AutomationId="SaveButton"
                 FlexLayout.Basis="50%"
                 FontSize="24"
                 Text="{x:Static strings:AppResources.Save}"
