@@ -78,22 +78,45 @@
     
     <Grid>
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="32" />
         </Grid.RowDefinitions>
 
+        <Grid
+            Grid.Row="0"
+            ColumnDefinitions="*,Auto"
+            Margin="15,4"
+            IsVisible="{Binding IsPastSession}">
+            <Label
+                FontSize="24"
+                Text="{Binding SessionStart, StringFormat='{0:g}'}"/>
+            <Label
+                Grid.Column="1"
+                FontSize="24"
+                IsVisible="{Binding HasTarget}">
+                <Label.FormattedText>
+                    <FormattedString>
+                        <Span Text="{x:Static res:AppResources.Target}"/>
+                        <Span Text=" "/>
+                        <Span Text="{Binding Target.TotalSeconds, StringFormat='{0:F2}'}"/>
+                    </FormattedString>
+                </Label.FormattedText>
+            </Label>
+        </Grid>
+
         <ScrollView
-            Grid.Row="0">
+            Grid.Row="1">
             <CollectionView ItemsSource="{Binding Path=SplitTimes}" ItemTemplate="{StaticResource SplitSummaryTemplate}" />
         </ScrollView>
         <Label
-            Grid.Row="1"
+            Grid.Row="2"
             FontSize="32"
             Margin="15,0"
             Text="{Binding Path=SumTimes, StringFormat='{0:mm}:{0:ss}.{0:fff}'}"/>
 
         <Grid
-            Grid.Row="2"
+            Grid.Row="3"
             RowSpacing="2"
             ColumnSpacing="2"
             Margin="0,2,0,0">

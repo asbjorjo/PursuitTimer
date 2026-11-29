@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:model="clr-namespace:PursuitTimer.Models"
+             xmlns:pageModels="clr-namespace:PursuitTimer.Pages.Models"
+             xmlns:res="clr-namespace:PursuitTimer.Resources.Strings"
+             x:Class="PursuitTimer.Pages.HistoryPage"
+             x:DataType="pageModels:HistoryPageModel"
+             Title="{x:Static res:AppResources.History}"
+             Padding="2">
+    <ContentPage.BindingContext>
+        <pageModels:HistoryPageModel/>
+    </ContentPage.BindingContext>
+
+    <CollectionView
+        ItemsSource="{Binding Sessions}"
+        SelectionMode="None">
+        <CollectionView.EmptyView>
+            <Label
+                Text="{x:Static res:AppResources.NoSessions}"
+                FontSize="24"
+                Margin="15"
+                HorizontalTextAlignment="Center"
+                VerticalOptions="Center"/>
+        </CollectionView.EmptyView>
+        <CollectionView.ItemTemplate>
+            <DataTemplate x:DataType="model:SessionSummary">
+                <SwipeView>
+                    <SwipeView.RightItems>
+                        <SwipeItems>
+                            <SwipeItem
+                                Text="{x:Static res:AppResources.Delete}"
+                                BackgroundColor="Red"
+                                Invoked="OnDeleteInvoked"/>
+                        </SwipeItems>
+                    </SwipeView.RightItems>
+                    <Grid
+                        Padding="15,8"
+                        RowDefinitions="Auto,Auto"
+                        ColumnDefinitions="*,Auto">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnSessionTapped"/>
+                        </Grid.GestureRecognizers>
+                        <Label
+                            Grid.ColumnSpan="2"
+                            Text="{Binding LocalStartTime, StringFormat='{0:g}'}"
+                            FontSize="24"/>
+                        <Label
+                            Grid.Row="1"
+                            FontSize="18">
+                            <Label.FormattedText>
+                                <FormattedString>
+                                    <Span Text="{Binding SplitCount}"/>
+                                    <Span Text=" "/>
+                                    <Span Text="{x:Static res:AppResources.Laps}"/>
+                                    <Span Text="  "/>
+                                    <Span Text="{Binding TotalText}"/>
+                                </FormattedString>
+                            </Label.FormattedText>
+                        </Label>
+                        <Label
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            FontSize="18"
+                            IsVisible="{Binding HasTarget}">
+                            <Label.FormattedText>
+                                <FormattedString>
+                                    <Span Text="{x:Static res:AppResources.Target}"/>
+                                    <Span Text=" "/>
+                                    <Span Text="{Binding Target.TotalSeconds, StringFormat='{0:F2}'}"/>
+                                </FormattedString>
+                            </Label.FormattedText>
+                        </Label>
+                    </Grid>
+                </SwipeView>
+            </DataTemplate>
+        </CollectionView.ItemTemplate>
+    </CollectionView>
+</ContentPage>

@@ -171,4 +171,37 @@
   <data name="TolerancePositive" xml:space="preserve">
     <value>Allowed over</value>
   </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="History" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="KeepForever" xml:space="preserve">
+    <value>Forever</value>
+  </data>
+  <data name="KeepHistory" xml:space="preserve">
+    <value>Keep history</value>
+  </data>
+  <data name="KeepHistoryHint" xml:space="preserve">
+    <value>Older sessions are deleted when you save.</value>
+  </data>
+  <data name="KeepOneMonth" xml:space="preserve">
+    <value>1 month</value>
+  </data>
+  <data name="KeepOneYear" xml:space="preserve">
+    <value>1 year</value>
+  </data>
+  <data name="KeepSixMonths" xml:space="preserve">
+    <value>6 months</value>
+  </data>
+  <data name="KeepThreeMonths" xml:space="preserve">
+    <value>3 months</value>
+  </data>
+  <data name="Laps" xml:space="preserve">
+    <value>laps</value>
+  </data>
+  <data name="NoSessions" xml:space="preserve">
+    <value>No saved sessions yet</value>
+  </data>
 </root>
