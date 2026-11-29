@@ -1,0 +1,10 @@
+global using System;
+global using System.Collections.Generic;
+global using System.IO;
+global using System.Linq;
+global using Microsoft.Maui.Graphics;
+global using PursuitTimer.Extensions;
+global using PursuitTimer.Helpers;
+global using PursuitTimer.Models;
+global using PursuitTimer.Storage;
+global using Xunit;

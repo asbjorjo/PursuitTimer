@@ -1,70 +1,31 @@
-﻿namespace PursuitTimer.Helpers;
+using PursuitTimer.Storage;
 
+namespace PursuitTimer.Helpers;
+
+/// <summary>
+/// The app's settings, kept in Preferences. The logic lives in <see cref="SettingsStore"/>.
+/// </summary>
 public static class SettingsHelper
 {
-    private static readonly IPreferences _preferences = Preferences.Default;
-    private const string SharedName = "me.veloti.pursuittimer";
+    internal static SettingsStore Store { get; } = new(PreferencesStore.Default);
 
-    private const string KeyMonochrome = "Monochrome";
-    private const string KeyHistoryRetentionMonths = "HistoryRetentionMonths";
-    private const string KeyColorAbove = "ColorAbove";
-    private const string KeyColorWithin = "ColorWithin";
-    private const string KeyColorBelow = "ColorBelow";
+    public static TimingSettings GetTimingSettings() => Store.GetTimingSettings();
 
-    public static TimingSettings GetTimingSettings()
-    {
-        TimingSettings defaults = TimingSettings.Default;
+    public static void SaveTimingSettings(TimingSettings value) => Store.SaveTimingSettings(value);
 
-        return new TimingSettings(
-            GetMonochrome(),
-            GetColor(KeyColorAbove, defaults.Above),
-            GetColor(KeyColorWithin, defaults.Within),
-            GetColor(KeyColorBelow, defaults.Below));
-    }
+    public static bool GetMonochrome() => Store.GetMonochrome();
 
-    public static void SaveTimingSettings(TimingSettings value)
-    {
-        SaveMonochrome(value.Monochrome);
-        _preferences.Set(KeyColorAbove, ColorHelper.ToHex(value.Above));
-        _preferences.Set(KeyColorWithin, ColorHelper.ToHex(value.Within));
-        _preferences.Set(KeyColorBelow, ColorHelper.ToHex(value.Below));
-    }
-
-    private static Color GetColor(string key, Color fallback)
-    {
-        string hex = _preferences.Get<string>(key, null);
-        return ColorHelper.TryParseHex(hex, out Color color) ? color : fallback;
-    }
-
-    public static bool GetMonochrome()
-    {
-        return _preferences.Get<bool>(KeyMonochrome, false);
-    }
-
-    public static void SaveMonochrome(bool value)
-    {
-        _preferences.Set(KeyMonochrome, value);
-    }
+    public static void SaveMonochrome(bool value) => Store.SaveMonochrome(value);
 
     /// <summary>
     /// How many months of session history to keep. Zero, the default, means forever.
     /// </summary>
-    public static int GetHistoryRetentionMonths()
-    {
-        return _preferences.Get<int>(KeyHistoryRetentionMonths, 0);
-    }
+    public static int GetHistoryRetentionMonths() => Store.GetHistoryRetentionMonths();
 
-    public static void SaveHistoryRetentionMonths(int value)
-    {
-        _preferences.Set(KeyHistoryRetentionMonths, value);
-    }
+    public static void SaveHistoryRetentionMonths(int value) => Store.SaveHistoryRetentionMonths(value);
 
     /// <summary>
     /// Sessions that started before this time should be deleted, or null to keep them all.
     /// </summary>
-    public static DateTime? GetHistoryCutoff()
-    {
-        int months = GetHistoryRetentionMonths();
-        return months > 0 ? DateTime.UtcNow.AddMonths(-months) : null;
-    }
+    public static DateTime? GetHistoryCutoff() => Store.GetHistoryCutoff();
 }

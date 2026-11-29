@@ -80,6 +80,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\PursuitTimer.Core\PursuitTimer.Core.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<PackageReference Include="AathifMahir.Maui.MauiIcons.Fluent" Version="6.0.0" />
 		<PackageReference Include="AathifMahir.Maui.MauiIcons.Fluent.Filled" Version="6.0.0" />
 		<PackageReference Include="CommunityToolkit.Maui" Version="17.0.0" />

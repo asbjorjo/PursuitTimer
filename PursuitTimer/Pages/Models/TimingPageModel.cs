@@ -41,7 +41,7 @@ public partial class TimingPageModel : ObservableRecipient, IRecipient<TimingTar
     {
         var splittextcolor = Application.Current.RequestedTheme == AppTheme.Dark ? Colors.White : Colors.Black;
 
-        if (_session.IsRunning && _session.Splits.Count > 0 && !_settings.Monochrome)
+        if (SplitColorHelper.ShowsSplitColor(_session, _settings))
         {
             splittextcolor = ColorHelper.ReadableTextColor(TimingColor);
         }
@@ -51,38 +51,7 @@ public partial class TimingPageModel : ObservableRecipient, IRecipient<TimingTar
 
     private Color Timingcolor()
     {
-        if (!_settings.Monochrome && _session.IsRunning && _session.HasSplits)
-        {
-            TimingSplit lastsplit = _session.Splits.Last();
-
-            if (_session.HasTarget)
-            {
-                // Measure against the session's current target rather than the stored
-                // DeltaTarget, so a target changed mid-session re-colors the last split.
-                TimeSpan deltaTarget = lastsplit.Split - _session.Target.Target;
-
-                if (deltaTarget > _session.Target.ToleranceOver)
-                {
-                    return _settings.Above;
-                }
-                else if (_session.Target.ToleranceUnder == TimeSpan.Zero || deltaTarget > TimeSpan.Zero - _session.Target.ToleranceUnder)
-                {
-                    return _settings.Within;
-                }
-                else
-                {
-                    return _settings.Below;
-                }
-            }
-            else
-            {
-                return lastsplit.DeltaPrevious > TimeSpan.Zero ? _settings.Above : _settings.Within;
-            }
-        }
-        else
-        {
-            return Colors.Transparent;
-        }
+        return SplitColorHelper.Background(_session, _settings);
     }
 
     private void UpdateState()

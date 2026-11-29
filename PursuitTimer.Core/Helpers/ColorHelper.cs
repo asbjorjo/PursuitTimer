@@ -35,6 +35,22 @@ public static partial class ColorHelper
         return string.Equals(ToHex(a), ToHex(b), StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// Which of the three split states share a color, if any.
+    /// </summary>
+    public static ColorClash FindClash(Color above, Color within, Color below)
+    {
+        bool aboveWithin = SameColor(above, within);
+        bool aboveBelow = SameColor(above, below);
+        bool withinBelow = SameColor(within, below);
+
+        if (aboveWithin && aboveBelow) return ColorClash.All;
+        if (aboveWithin) return ColorClash.AboveWithin;
+        if (aboveBelow) return ColorClash.AboveBelow;
+        if (withinBelow) return ColorClash.WithinBelow;
+        return ColorClash.None;
+    }
+
     public static string ToHex(Color color)
     {
         return color.ToArgbHex();

@@ -1,50 +1,22 @@
-﻿using System.IO;
-using System.Text.Json;
+using PursuitTimer.Storage;
 
 namespace PursuitTimer.Helpers;
 
+/// <summary>
+/// The live session, kept in timingsession.json under AppDataDirectory.
+/// The logic lives in <see cref="TimingSessionStore"/>.
+/// </summary>
 public static class TimingSessionHelper
 {
-    private static readonly string _fileName = FilePathHelper.GetFilePath("timingsession.json");
+    internal static TimingSessionStore Store { get; } = new(
+        FilePathHelper.GetFilePath("timingsession.json"),
+        SessionHistoryHelper.Store,
+        TimingTargetHelper.Store,
+        SettingsHelper.Store);
 
-    public static TimingSession GetTimingSession()
-    {
-        if (File.Exists(_fileName))
-        {
-            var sessionData = File.ReadAllText(_fileName);
-            try
-            {
-#nullable enable
-                TimingSession? _session = JsonSerializer.Deserialize<TimingSession>(sessionData);
-#nullable disable
-                if (_session != null) return _session;
-            }
-            catch (JsonException)
-            {
-                File.Delete(_fileName);
-            }
-        }
+    public static TimingSession GetTimingSession() => Store.GetTimingSession();
 
-        return new() { Target = TimingTargetHelper.GetTimingTarget() };
-    }
+    public static void SaveTimingSession(TimingSession value) => Store.SaveTimingSession(value);
 
-    public static void SaveTimingSession(TimingSession value)
-    {
-        var serializedSession = JsonSerializer.Serialize(value);
-        File.WriteAllText(_fileName, serializedSession);
-    }
-
-    public static TimingSession ResetTimingSession()
-    {
-        // Move the live file into history before a new one is written, so a
-        // crash between the two steps loses nothing.
-        SessionHistoryHelper.Archive(GetTimingSession(), _fileName);
-        SessionHistoryHelper.Prune(SettingsHelper.GetHistoryCutoff());
-
-        TimingSession session = new() { Target = TimingTargetHelper.GetTimingTarget() };
-
-        SaveTimingSession(session);
-
-        return session;
-    }
+    public static TimingSession ResetTimingSession() => Store.ResetTimingSession();
 }
