@@ -99,7 +99,7 @@
                     <FormattedString>
                         <Span Text="{x:Static res:AppResources.Target}"/>
                         <Span Text=" "/>
-                        <Span Text="{Binding Target, StringFormat='{0:ss}.{0:ff}'}"/>
+                        <Span Text="{Binding Target.TotalSeconds, StringFormat='{0:F2}'}"/>
                     </FormattedString>
                 </Label.FormattedText>
             </Label>

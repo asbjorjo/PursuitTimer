@@ -115,15 +115,26 @@ public static class SessionHistoryHelper
             out startTime);
     }
 
-    // A file that can't be read is skipped and left in place, so a future
-    // format change can never wipe the history.
+    // A file that can't be read is skipped and left in place, so a format
+    // change can't empty the list. Only the retention setting removes files
+    // by age, readable or not.
     private static TimingSession Read(string path)
     {
         try
         {
-            return JsonSerializer.Deserialize<TimingSession>(File.ReadAllText(path));
+            TimingSession session = JsonSerializer.Deserialize<TimingSession>(File.ReadAllText(path));
+
+            if (session?.Target == null || session.Splits.Any(x => x == null))
+            {
+                Debug.WriteLine($"Skipping incomplete session {path}");
+                return null;
+            }
+
+            return session;
         }
-        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        // Also catches the ArgumentNullException that TimingSession's Splits
+        // initializer throws when the file has "Splits": null.
+        catch (Exception ex)
         {
             Debug.WriteLine($"Could not read session {path}: {ex.Message}");
             return null;

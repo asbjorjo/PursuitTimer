@@ -54,7 +54,7 @@
                                     <Span Text=" "/>
                                     <Span Text="{x:Static res:AppResources.Laps}"/>
                                     <Span Text="  "/>
-                                    <Span Text="{Binding Total, StringFormat='{0:mm}:{0:ss}.{0:fff}'}"/>
+                                    <Span Text="{Binding TotalText}"/>
                                 </FormattedString>
                             </Label.FormattedText>
                         </Label>
@@ -67,7 +67,7 @@
                                 <FormattedString>
                                     <Span Text="{x:Static res:AppResources.Target}"/>
                                     <Span Text=" "/>
-                                    <Span Text="{Binding Target, StringFormat='{0:ss}.{0:ff}'}"/>
+                                    <Span Text="{Binding Target.TotalSeconds, StringFormat='{0:F2}'}"/>
                                 </FormattedString>
                             </Label.FormattedText>
                         </Label>
