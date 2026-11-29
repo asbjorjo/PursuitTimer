@@ -9,6 +9,40 @@ public partial class SettingsPageModel : ObservableObject
     public partial bool Monochrome { get; set; } = false;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DuplicateColorWarning), nameof(HasDuplicateColors))]
+    public partial Color ColorAbove { get; set; } = TimingSettings.Default.Above;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DuplicateColorWarning), nameof(HasDuplicateColors))]
+    public partial Color ColorWithin { get; set; } = TimingSettings.Default.Within;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DuplicateColorWarning), nameof(HasDuplicateColors))]
+    public partial Color ColorBelow { get; set; } = TimingSettings.Default.Below;
+
+    /// <summary>
+    /// A short note when two or more states share a color, or empty when they all differ.
+    /// Sharing is allowed; this only points it out.
+    /// </summary>
+    public string DuplicateColorWarning
+    {
+        get
+        {
+            bool aboveWithin = ColorHelper.SameColor(ColorAbove, ColorWithin);
+            bool aboveBelow = ColorHelper.SameColor(ColorAbove, ColorBelow);
+            bool withinBelow = ColorHelper.SameColor(ColorWithin, ColorBelow);
+
+            if (aboveWithin && aboveBelow) return AppResources.ColorsSameAll;
+            if (aboveWithin) return AppResources.ColorsSameAboveWithin;
+            if (aboveBelow) return AppResources.ColorsSameAboveBelow;
+            if (withinBelow) return AppResources.ColorsSameWithinBelow;
+            return string.Empty;
+        }
+    }
+
+    public bool HasDuplicateColors => !string.IsNullOrEmpty(DuplicateColorWarning);
+
+    [ObservableProperty]
     public partial double Target { get; set; }
 
     [ObservableProperty]
@@ -31,7 +65,12 @@ public partial class SettingsPageModel : ObservableObject
 
     public void InitSettings()
     {
-        Monochrome = SettingsHelper.GetMonochrome();
+        TimingSettings settings = SettingsHelper.GetTimingSettings();
+        Monochrome = settings.Monochrome;
+        ColorAbove = settings.Above;
+        ColorWithin = settings.Within;
+        ColorBelow = settings.Below;
+
         TimingTarget target = TimingTargetHelper.GetTimingTarget();
 
         Target = target.Target.TotalSeconds;
@@ -52,11 +91,17 @@ public partial class SettingsPageModel : ObservableObject
             ToleranceUnder = TimeSpan.FromSeconds(ToleranceUnder)
         };
 
-        TimingTargetHelper.SaveTimingTarget(target);
-        if (Monochrome != SettingsHelper.GetMonochrome())
+        bool targetChanged = target != TimingTargetHelper.GetTimingTarget();
+        if (targetChanged)
         {
-            SettingsHelper.SaveMonochrome(Monochrome);
-            WeakReferenceMessenger.Default.Send(new SettingsChangedMessage(new TimingSettings(Monochrome)));
+            TimingTargetHelper.SaveTimingTarget(target);
+        }
+
+        TimingSettings settings = new(Monochrome, ColorAbove, ColorWithin, ColorBelow);
+        if (!SameSettings(settings, SettingsHelper.GetTimingSettings()))
+        {
+            SettingsHelper.SaveTimingSettings(settings);
+            WeakReferenceMessenger.Default.Send(new SettingsChangedMessage(SettingsHelper.GetTimingSettings()));
         }
 
         int retentionMonths = SelectedRetention?.Months ?? 0;
@@ -66,8 +111,29 @@ public partial class SettingsPageModel : ObservableObject
             SessionHistoryHelper.Prune(SettingsHelper.GetHistoryCutoff());
         }
 
-        WeakReferenceMessenger.Default.Send(new TimingTargetChangedMessage(target));
+        // The timing page keeps a running session and applies the new target to it.
+        if (targetChanged)
+        {
+            WeakReferenceMessenger.Default.Send(new TimingTargetChangedMessage(target));
+        }
+
         await Shell.Current.GoToAsync("//PursuitTimer/Timing");
+    }
+
+    [RelayCommand]
+    public void ResetColors()
+    {
+        ColorAbove = TimingSettings.Default.Above;
+        ColorWithin = TimingSettings.Default.Within;
+        ColorBelow = TimingSettings.Default.Below;
+    }
+
+    private static bool SameSettings(TimingSettings a, TimingSettings b)
+    {
+        return a.Monochrome == b.Monochrome
+            && ColorHelper.SameColor(a.Above, b.Above)
+            && ColorHelper.SameColor(a.Within, b.Within)
+            && ColorHelper.SameColor(a.Below, b.Below);
     }
 
     [RelayCommand]

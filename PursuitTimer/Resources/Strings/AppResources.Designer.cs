@@ -320,5 +320,113 @@ namespace PursuitTimer.Resources.Strings {
                 return ResourceManager.GetString("NoSessions", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Over mål.
+        /// </summary>
+        public static string ColorAbove {
+            get {
+                return ResourceManager.GetString("ColorAbove", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Innenfor mål.
+        /// </summary>
+        public static string ColorWithin {
+            get {
+                return ResourceManager.GetString("ColorWithin", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Under mål.
+        /// </summary>
+        public static string ColorBelow {
+            get {
+                return ResourceManager.GetString("ColorBelow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Egen.
+        /// </summary>
+        public static string ColorCustom {
+            get {
+                return ResourceManager.GetString("ColorCustom", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fargetone.
+        /// </summary>
+        public static string ColorHue {
+            get {
+                return ResourceManager.GetString("ColorHue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Metning.
+        /// </summary>
+        public static string ColorSaturation {
+            get {
+                return ResourceManager.GetString("ColorSaturation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Lysstyrke.
+        /// </summary>
+        public static string ColorBrightness {
+            get {
+                return ResourceManager.GetString("ColorBrightness", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tilbakestill farger.
+        /// </summary>
+        public static string ResetColors {
+            get {
+                return ResourceManager.GetString("ResetColors", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Over og innenfor mål har samme farge..
+        /// </summary>
+        public static string ColorsSameAboveWithin {
+            get {
+                return ResourceManager.GetString("ColorsSameAboveWithin", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Over og under mål har samme farge..
+        /// </summary>
+        public static string ColorsSameAboveBelow {
+            get {
+                return ResourceManager.GetString("ColorsSameAboveBelow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Innenfor og under mål har samme farge..
+        /// </summary>
+        public static string ColorsSameWithinBelow {
+            get {
+                return ResourceManager.GetString("ColorsSameWithinBelow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Alle tre har samme farge..
+        /// </summary>
+        public static string ColorsSameAll {
+            get {
+                return ResourceManager.GetString("ColorsSameAll", resourceCulture);
+            }
+        }
     }
 }

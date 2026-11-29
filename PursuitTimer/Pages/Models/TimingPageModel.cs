@@ -5,14 +5,11 @@ namespace PursuitTimer.Pages.Models;
 public partial class TimingPageModel : ObservableRecipient, IRecipient<TimingTargetChangedMessage>, IRecipient<TabReselectedMessage>, IRecipient<TimingSessionRequestMessage>, IRecipient<SettingsChangedMessage>
 {
     private const string TimingSplitFormat = "ss'.'ff";
-    private static readonly Color SplitPositive = Colors.Red;
-    private static readonly Color SplitNegative = Colors.Yellow;
-    private static readonly Color SplitNeutral = Colors.Lime;
     private const double NominalWidth = 860;
     private const double NominalFontSize = 260;
     
     private TimingSession _session = new();
-    private bool _monochrome = false;
+    private TimingSettings _settings = TimingSettings.Default;
 
     [ObservableProperty]
     public partial Color TextColor {  get; set; } = Application.Current?.RequestedTheme == AppTheme.Dark ? Colors.White : Colors.Black;
@@ -34,7 +31,7 @@ public partial class TimingPageModel : ObservableRecipient, IRecipient<TimingTar
     public void InitSession()
     {
         _session = TimingSessionHelper.GetTimingSession();
-        _monochrome = SettingsHelper.GetMonochrome();
+        _settings = SettingsHelper.GetTimingSettings();
         SessionHistoryHelper.Prune(SettingsHelper.GetHistoryCutoff());
 
         UpdateState();
@@ -44,9 +41,9 @@ public partial class TimingPageModel : ObservableRecipient, IRecipient<TimingTar
     {
         var splittextcolor = Application.Current.RequestedTheme == AppTheme.Dark ? Colors.White : Colors.Black;
 
-        if (_session.IsRunning && _session.Splits.Count > 0 && !_monochrome)
+        if (_session.IsRunning && _session.Splits.Count > 0 && !_settings.Monochrome)
         {
-            splittextcolor = TimingColor.GetLuminosity() < Math.Sqrt(1.05 * 0.05) - 0.05 ? Colors.White : Colors.Black;
+            splittextcolor = ColorHelper.ReadableTextColor(TimingColor);
         }
 
         return splittextcolor;
@@ -54,28 +51,32 @@ public partial class TimingPageModel : ObservableRecipient, IRecipient<TimingTar
 
     private Color Timingcolor()
     {
-        if (!_monochrome && _session.IsRunning && _session.HasSplits)
+        if (!_settings.Monochrome && _session.IsRunning && _session.HasSplits)
         {
             TimingSplit lastsplit = _session.Splits.Last();
 
             if (_session.HasTarget)
             {
-                if (lastsplit.DeltaTarget > _session.Target.ToleranceOver)
+                // Measure against the session's current target rather than the stored
+                // DeltaTarget, so a target changed mid-session re-colors the last split.
+                TimeSpan deltaTarget = lastsplit.Split - _session.Target.Target;
+
+                if (deltaTarget > _session.Target.ToleranceOver)
                 {
-                    return SplitPositive;
+                    return _settings.Above;
                 }
-                else if (_session.Target.ToleranceUnder == TimeSpan.Zero || lastsplit.DeltaTarget > TimeSpan.Zero - _session.Target.ToleranceUnder)
+                else if (_session.Target.ToleranceUnder == TimeSpan.Zero || deltaTarget > TimeSpan.Zero - _session.Target.ToleranceUnder)
                 {
-                    return SplitNeutral;
+                    return _settings.Within;
                 }
                 else
                 {
-                    return SplitNegative;
+                    return _settings.Below;
                 }
             }
             else
             {
-                return lastsplit.DeltaPrevious > TimeSpan.Zero ? SplitPositive : SplitNeutral;
+                return lastsplit.DeltaPrevious > TimeSpan.Zero ? _settings.Above : _settings.Within;
             }
         }
         else
@@ -129,7 +130,9 @@ public partial class TimingPageModel : ObservableRecipient, IRecipient<TimingTar
 
     public void Receive(TimingTargetChangedMessage message)
     {
-        _session = TimingSessionHelper.ResetTimingSession();
+        // Keep the running session: the new target applies from now on.
+        _session.ChangeTarget(message.Value);
+        TimingSessionHelper.SaveTimingSession(_session);
 
         UpdateState();
     }
@@ -164,6 +167,8 @@ public partial class TimingPageModel : ObservableRecipient, IRecipient<TimingTar
 
     public void Receive(SettingsChangedMessage message)
     {
-        _monochrome = message.Value.Monochrome;
+        _settings = message.Value;
+
+        UpdateState();
     }
 }

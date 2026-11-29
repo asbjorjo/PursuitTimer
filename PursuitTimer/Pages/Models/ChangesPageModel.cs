@@ -14,10 +14,11 @@ public partial class ChangesPageModel : ObservableObject
     public ChangesPageModel()
     {
         Version = AppInfo.VersionString;
-        Heading = "Fix Android settings crash:";
+        Heading = "Custom colours:";
         Changes = new List<ChangeItem>
         {
-            new("Temporary fix for crash on Android when editing target and tolerances.")
+            new("Pick your own colours for splits above, within and below the target in Setup."),
+            new("Saving Setup no longer restarts a running session. A new target applies straight away.")
         };
     }
 }

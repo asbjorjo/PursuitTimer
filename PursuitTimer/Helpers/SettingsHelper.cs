@@ -7,6 +7,34 @@ public static class SettingsHelper
 
     private const string KeyMonochrome = "Monochrome";
     private const string KeyHistoryRetentionMonths = "HistoryRetentionMonths";
+    private const string KeyColorAbove = "ColorAbove";
+    private const string KeyColorWithin = "ColorWithin";
+    private const string KeyColorBelow = "ColorBelow";
+
+    public static TimingSettings GetTimingSettings()
+    {
+        TimingSettings defaults = TimingSettings.Default;
+
+        return new TimingSettings(
+            GetMonochrome(),
+            GetColor(KeyColorAbove, defaults.Above),
+            GetColor(KeyColorWithin, defaults.Within),
+            GetColor(KeyColorBelow, defaults.Below));
+    }
+
+    public static void SaveTimingSettings(TimingSettings value)
+    {
+        SaveMonochrome(value.Monochrome);
+        _preferences.Set(KeyColorAbove, ColorHelper.ToHex(value.Above));
+        _preferences.Set(KeyColorWithin, ColorHelper.ToHex(value.Within));
+        _preferences.Set(KeyColorBelow, ColorHelper.ToHex(value.Below));
+    }
+
+    private static Color GetColor(string key, Color fallback)
+    {
+        string hex = _preferences.Get<string>(key, null);
+        return ColorHelper.TryParseHex(hex, out Color color) ? color : fallback;
+    }
 
     public static bool GetMonochrome()
     {
