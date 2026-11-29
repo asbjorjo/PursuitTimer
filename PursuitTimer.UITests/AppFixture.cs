@@ -14,6 +14,8 @@ namespace PursuitTimer.UITests;
 /// </summary>
 public sealed class AppFixture : IDisposable
 {
+    public const string Package = "me.veloti.pursuittimer";
+
     public AndroidDriver Driver { get; }
 
     public string SkipReason { get; }
@@ -110,21 +112,63 @@ public abstract partial class AppTest
     protected AppiumElement Find(string automationId)
     {
         AppiumElement element = null;
-        bool found = WaitFor(() => (element = App.FindElements(MobileBy.Id(automationId)).FirstOrDefault()) != null, Timeout);
-        Assert.True(found, $"No element with AutomationId {automationId}");
+        bool found = WaitFor(() => (element = FindAll(automationId).FirstOrDefault()) != null, Timeout);
+        if (!found) Fail($"No element with AutomationId {automationId}");
         return element;
     }
 
-    protected IReadOnlyList<AppiumElement> FindAll(string automationId) =>
-        App.FindElements(MobileBy.Id(automationId));
+    /// <summary>
+    /// Elements by AutomationId. MAUI reports it as the resource id on Android; the
+    /// content description and a bare resource id are tried too.
+    /// </summary>
+    protected IReadOnlyList<AppiumElement> FindAll(string automationId)
+    {
+        IReadOnlyList<AppiumElement> elements = App.FindElements(MobileBy.Id(automationId));
+        if (elements.Count == 0) elements = App.FindElements(MobileBy.AccessibilityId(automationId));
+        if (elements.Count == 0)
+        {
+            elements = App.FindElements(MobileBy.AndroidUIAutomator($"new UiSelector().resourceIdMatches(\"(.*:id/)?{automationId}\")"));
+        }
+        return elements;
+    }
 
     protected bool Exists(string automationId) => FindAll(automationId).Count > 0;
+
+    /// <summary>
+    /// Fails the test with what is on screen: the page source goes into the message,
+    /// and the source and a screenshot are saved next to the test results.
+    /// </summary>
+    protected void Fail(string message)
+    {
+        string source = "";
+        try
+        {
+            source = App.PageSource;
+            string folder = Environment.GetEnvironmentVariable("PURSUITTIMER_UITEST_ARTIFACTS");
+            if (!string.IsNullOrEmpty(folder))
+            {
+                Directory.CreateDirectory(folder);
+                string name = $"{GetType().Name}-{DateTime.UtcNow:HHmmssfff}";
+                File.WriteAllText(Path.Combine(folder, name + ".xml"), source);
+                File.WriteAllBytes(Path.Combine(folder, name + ".png"), App.GetScreenshot().AsByteArray);
+            }
+        }
+        catch (WebDriverException ex)
+        {
+            source = $"(could not read the screen: {ex.Message})";
+        }
+
+        string activity = "";
+        try { activity = $" Package {App.CurrentPackage}, activity {App.CurrentActivity}."; } catch (WebDriverException) { }
+
+        Assert.Fail($"{message}.{activity} Screen:\n{(source.Length > 6000 ? source[..6000] + "..." : source)}");
+    }
 
     protected AppiumElement FindText(string text)
     {
         AppiumElement element = null;
         bool found = WaitFor(() => (element = TryFindText(text)) != null, Timeout);
-        Assert.True(found, $"No element showing {text}");
+        if (!found) Fail($"No element showing {text}");
         return element;
     }
 
@@ -153,7 +197,7 @@ public abstract partial class AppTest
         if (!Exists("TimingText"))
         {
             if (TryFindText("Timing") is AppiumElement timing) timing.Click();
-            else App.Navigate().Back();
+            else App.ActivateApp(AppFixture.Package);
         }
 
         if (TimingText != "Start")

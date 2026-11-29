@@ -35,7 +35,7 @@ public class TimingTests(AppFixture fixture) : AppTest(fixture)
         string before = TimingText;
 
         App.TerminateApp(App.CurrentPackage);
-        App.ActivateApp("me.veloti.pursuittimer");
+        App.ActivateApp(AppFixture.Package);
 
         Assert.True(WaitFor(() => Exists("TimingText") && TimingText == before, Timeout), $"Expected {before}");
         FindText("Reset");

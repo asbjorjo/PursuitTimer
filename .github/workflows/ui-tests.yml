@@ -81,13 +81,15 @@ jobs:
           # Absolute, because the tests run from their own output folder.
           PURSUITTIMER_APK: ${{ github.workspace }}/PursuitTimer/bin/Debug/net11.0-android/me.veloti.pursuittimer-Signed.apk
           PURSUITTIMER_UITESTS_REQUIRED: '1'
+          PURSUITTIMER_UITEST_ARTIFACTS: ${{ github.workspace }}/TestResults/screens
         with:
           api-level: ${{ inputs.api-level }}
           arch: x86_64
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: dotnet test --project PursuitTimer.UITests --no-build --report-xunit-trx --results-directory TestResults
+          # Save the device log whether or not the tests pass, then keep their exit code.
+          script: dotnet test --project PursuitTimer.UITests --no-build --report-xunit-trx --results-directory TestResults; status=$?; adb logcat -d > logcat.txt; exit $status
 
       - name: Upload results
         if: always()
@@ -97,3 +99,4 @@ jobs:
           path: |
             TestResults
             appium.log
+            logcat.txt
