@@ -49,8 +49,11 @@ public class HistoryTests(AppFixture fixture) : AppTest(fixture)
         // Newest first, so the first row is the one just archived.
         Find("HistoryRow").Click();
 
+        if (!WaitFor(() => FindAll("SummarySplit").Count == 4, Timeout))
+        {
+            Fail($"Expected the archived session's 4 splits, found {FindAll("SummarySplit").Count}");
+        }
         Find("SummarySessionStart");
-        Assert.True(WaitFor(() => FindAll("SummarySplit").Count == 4, Timeout), $"Found {FindAll("SummarySplit").Count} splits");
 
         App.Navigate().Back();
         Find("HistoryList");
@@ -63,13 +66,25 @@ public class HistoryTests(AppFixture fixture) : AppTest(fixture)
         int before = HistoryCount();
         Assert.True(before > 0);
 
-        App.ExecuteScript("mobile: swipeGesture", new Dictionary<string, object>
+        // Drag the row from its right edge to its left edge, slowly enough for the
+        // SwipeView to open rather than treat it as a fling.
+        AppiumElement row = Find("HistoryRow");
+        int y = row.Location.Y + row.Size.Height / 2;
+        App.ExecuteScript("mobile: dragGesture", new Dictionary<string, object>
         {
-            ["elementId"] = Find("HistoryRow").Id,
-            ["direction"] = "left",
-            ["percent"] = 0.75,
+            ["startX"] = row.Location.X + row.Size.Width * 9 / 10,
+            ["startY"] = y,
+            ["endX"] = row.Location.X + row.Size.Width / 10,
+            ["endY"] = y,
+            ["speed"] = 1500,
         });
-        FindText("Delete").Click();
+
+        AppiumElement delete = null;
+        if (!WaitFor(() => (delete = FindAll("HistoryDelete").FirstOrDefault()) != null, TimeSpan.FromSeconds(3)))
+        {
+            delete = FindText("Delete");
+        }
+        delete.Click();
 
         Assert.True(WaitFor(() => FindAll("HistoryRow").Count == before - 1, Timeout));
     }

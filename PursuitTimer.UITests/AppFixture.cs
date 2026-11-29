@@ -161,7 +161,35 @@ public abstract partial class AppTest
         string activity = "";
         try { activity = $" Package {App.CurrentPackage}, activity {App.CurrentActivity}."; } catch (WebDriverException) { }
 
-        Assert.Fail($"{message}.{activity} Screen:\n{(source.Length > 6000 ? source[..6000] + "..." : source)}");
+        Assert.Fail($"{message}.{activity} Screen:\n{Describe(source)}");
+    }
+
+    /// <summary>
+    /// One line per element that has an id, text or description, so a failure
+    /// message shows what is on screen without the whole layout tree.
+    /// </summary>
+    private static string Describe(string source)
+    {
+        try
+        {
+            IEnumerable<string> lines = System.Xml.Linq.XDocument.Parse(source).Descendants()
+                .Select(e => new
+                {
+                    Class = (string)e.Attribute("class"),
+                    Id = (string)e.Attribute("resource-id"),
+                    Text = (string)e.Attribute("text"),
+                    Desc = (string)e.Attribute("content-desc"),
+                    Bounds = (string)e.Attribute("bounds"),
+                })
+                .Where(x => !string.IsNullOrEmpty(x.Id) || !string.IsNullOrEmpty(x.Text) || !string.IsNullOrEmpty(x.Desc))
+                .Select(x => $"  {x.Class?.Split('.').Last()} id={x.Id} text={x.Text} desc={x.Desc} {x.Bounds}")
+                .Take(200);
+            return string.Join("\n", lines);
+        }
+        catch (System.Xml.XmlException)
+        {
+            return source.Length > 6000 ? source[..6000] + "..." : source;
+        }
     }
 
     protected AppiumElement FindText(string text)
@@ -176,7 +204,9 @@ public abstract partial class AppTest
     {
         string quoted = text.Replace("\"", "\\\"");
         return App.FindElements(MobileBy.AndroidUIAutomator($"new UiSelector().description(\"{quoted}\")")).FirstOrDefault()
-            ?? App.FindElements(MobileBy.AndroidUIAutomator($"new UiSelector().text(\"{quoted}\")")).FirstOrDefault();
+            ?? App.FindElements(MobileBy.AndroidUIAutomator($"new UiSelector().text(\"{quoted}\")")).FirstOrDefault()
+            // Buttons may show their text in capitals.
+            ?? App.FindElements(MobileBy.AndroidUIAutomator($"new UiSelector().textMatches(\"(?i){quoted}\")")).FirstOrDefault();
     }
 
     /// <summary>
