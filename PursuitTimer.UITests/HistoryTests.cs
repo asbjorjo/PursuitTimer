@@ -47,7 +47,7 @@ public class HistoryTests(AppFixture fixture) : AppTest(fixture)
         HistoryCount();
 
         // Newest first, so the first row is the one just archived.
-        Find("HistoryRow").Click();
+        Tap(Find("HistoryRow"));
 
         if (!WaitFor(() => FindAll("SummarySplit").Count == 4, Timeout))
         {
@@ -66,18 +66,7 @@ public class HistoryTests(AppFixture fixture) : AppTest(fixture)
         int before = HistoryCount();
         Assert.True(before > 0);
 
-        // Drag the row from its right edge to its left edge, slowly enough for the
-        // SwipeView to open rather than treat it as a fling.
-        AppiumElement row = Find("HistoryRow");
-        int y = row.Location.Y + row.Size.Height / 2;
-        App.ExecuteScript("mobile: dragGesture", new Dictionary<string, object>
-        {
-            ["startX"] = row.Location.X + row.Size.Width * 9 / 10,
-            ["startY"] = y,
-            ["endX"] = row.Location.X + row.Size.Width / 10,
-            ["endY"] = y,
-            ["speed"] = 1500,
-        });
+        SwipeLeft(Find("HistoryRow"));
 
         AppiumElement delete = null;
         if (!WaitFor(() => (delete = FindAll("HistoryDelete").FirstOrDefault()) != null, TimeSpan.FromSeconds(3)))

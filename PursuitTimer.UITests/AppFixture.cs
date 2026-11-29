@@ -241,6 +241,50 @@ public abstract partial class AppTest
     /// </summary>
     protected void Tab(string title) => FindText(title).Click();
 
+    /// <summary>
+    /// A finger tap held for a moment, as a person taps. The history rows sit in a
+    /// SwipeView, which ignores the instant tap that a plain click sends.
+    /// </summary>
+    protected void Tap(AppiumElement element)
+    {
+        (int x, int y) = Center(element);
+        PointerInputDevice finger = new(PointerKind.Touch, "finger");
+        ActionSequence tap = new(finger, 0);
+        tap.AddAction(finger.CreatePointerMove(CoordinateOrigin.Viewport, x, y, TimeSpan.Zero));
+        tap.AddAction(finger.CreatePointerDown(MouseButton.Touch));
+        tap.AddAction(finger.CreatePause(TimeSpan.FromMilliseconds(120)));
+        tap.AddAction(finger.CreatePointerUp(MouseButton.Touch));
+        App.PerformActions([tap]);
+    }
+
+    /// <summary>
+    /// Drags a finger across an element from right to left in small steps.
+    /// </summary>
+    protected void SwipeLeft(AppiumElement element)
+    {
+        (int _, int y) = Center(element);
+        int startX = element.Location.X + element.Size.Width * 9 / 10;
+        int endX = element.Location.X + element.Size.Width / 10;
+        const int steps = 10;
+
+        PointerInputDevice finger = new(PointerKind.Touch, "finger");
+        ActionSequence swipe = new(finger, 0);
+        swipe.AddAction(finger.CreatePointerMove(CoordinateOrigin.Viewport, startX, y, TimeSpan.Zero));
+        swipe.AddAction(finger.CreatePointerDown(MouseButton.Touch));
+        swipe.AddAction(finger.CreatePause(TimeSpan.FromMilliseconds(100)));
+        for (int i = 1; i <= steps; i++)
+        {
+            int x = startX + (endX - startX) * i / steps;
+            swipe.AddAction(finger.CreatePointerMove(CoordinateOrigin.Viewport, x, y, TimeSpan.FromMilliseconds(60)));
+        }
+        swipe.AddAction(finger.CreatePause(TimeSpan.FromMilliseconds(100)));
+        swipe.AddAction(finger.CreatePointerUp(MouseButton.Touch));
+        App.PerformActions([swipe]);
+    }
+
+    private static (int X, int Y) Center(AppiumElement element) =>
+        (element.Location.X + element.Size.Width / 2, element.Location.Y + element.Size.Height / 2);
+
     protected string TimingText => Find("TimingText").Text;
 
     protected void TapTiming() => Find("TimingArea").Click();
