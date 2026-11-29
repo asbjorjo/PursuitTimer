@@ -31,11 +31,19 @@ public sealed class AppFixture : IDisposable
                 throw new InvalidOperationException("Set PURSUITTIMER_APK to the path of a debug APK built with EmbedAssembliesIntoApk=true.");
             }
 
+            // dotnet test runs from the test output folder, so a relative path is
+            // taken from the folder dotnet test was started in when it exists there.
+            string apkPath = Path.IsPathRooted(apk) ? apk : Path.GetFullPath(apk, StartFolder());
+            if (!File.Exists(apkPath))
+            {
+                throw new FileNotFoundException($"PURSUITTIMER_APK points at {apkPath}, which does not exist.");
+            }
+
             AppiumOptions options = new()
             {
                 AutomationName = AutomationName.AndroidUIAutomator2,
                 PlatformName = "Android",
-                App = Path.GetFullPath(apk),
+                App = apkPath,
             };
             // English strings, whatever the device language is.
             options.AddAdditionalAppiumOption("language", "en");
@@ -50,6 +58,19 @@ public sealed class AppFixture : IDisposable
         {
             SkipReason = $"UI tests need an Appium server and an APK: {ex.Message}";
         }
+    }
+
+    /// <summary>
+    /// The repository root when the tests run from inside it, else the current folder.
+    /// </summary>
+    private static string StartFolder()
+    {
+        for (DirectoryInfo dir = new(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "PursuitTimer.sln"))) return dir.FullName;
+        }
+
+        return Directory.GetCurrentDirectory();
     }
 
     public void Dispose()

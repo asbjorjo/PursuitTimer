@@ -78,7 +78,8 @@ jobs:
       - name: Run UI tests on emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          PURSUITTIMER_APK: PursuitTimer/bin/Debug/net11.0-android/me.veloti.pursuittimer-Signed.apk
+          # Absolute, because the tests run from their own output folder.
+          PURSUITTIMER_APK: ${{ github.workspace }}/PursuitTimer/bin/Debug/net11.0-android/me.veloti.pursuittimer-Signed.apk
           PURSUITTIMER_UITESTS_REQUIRED: '1'
         with:
           api-level: ${{ inputs.api-level }}
