@@ -78,15 +78,24 @@ jobs:
       - name: Run UI tests on emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          PURSUITTIMER_APK: PursuitTimer/bin/Debug/net11.0-android/me.veloti.pursuittimer-Signed.apk
+          # Absolute, because the tests run from their own output folder.
+          PURSUITTIMER_APK: ${{ github.workspace }}/PursuitTimer/bin/Debug/net11.0-android/me.veloti.pursuittimer-Signed.apk
           PURSUITTIMER_UITESTS_REQUIRED: '1'
+          PURSUITTIMER_UITEST_ARTIFACTS: ${{ github.workspace }}/TestResults/screens
         with:
           api-level: ${{ inputs.api-level }}
           arch: x86_64
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: dotnet test --project PursuitTimer.UITests --no-build --report-xunit-trx --results-directory TestResults
+          # Keep the screen on, hide "isn't responding" dialogs, run the tests, then save the device log
+          # whether or not they pass and keep their exit code.
+          script: |
+            adb shell svc power stayon true
+            adb shell settings put system screen_off_timeout 2147483647
+            adb shell settings put global hide_error_dialogs 1
+            adb shell input keyevent KEYCODE_WAKEUP
+            dotnet test --project PursuitTimer.UITests --no-build --report-xunit-trx --results-directory TestResults; status=$?; adb logcat -d > logcat.txt; grep -iE 'pursuittimer|DOTNET|AndroidRuntime|monodroid' logcat.txt | tail -n 150; exit $status
 
       - name: Upload results
         if: always()
@@ -96,3 +105,4 @@ jobs:
           path: |
             TestResults
             appium.log
+            logcat.txt

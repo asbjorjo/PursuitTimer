@@ -16,6 +16,17 @@ public class HistoryTests(AppFixture fixture) : AppTest(fixture)
         Assert.True(WaitFor(() => TimingText == "Start", Timeout));
     }
 
+    /// <summary>
+    /// The lap count label of a history row. The first row starts under the status
+    /// bar, where Android takes touches for itself, so taps and swipes aim at this
+    /// lower label instead of the row's middle.
+    /// </summary>
+    private AppiumElement RowLabel(int row = 0)
+    {
+        AppiumElement element = FindAll("HistoryRow")[row];
+        return element.FindElements(MobileBy.ClassName("android.widget.TextView")).LastOrDefault() ?? element;
+    }
+
     [Fact]
     public void Reset_MovesSessionIntoHistory()
     {
@@ -47,10 +58,14 @@ public class HistoryTests(AppFixture fixture) : AppTest(fixture)
         HistoryCount();
 
         // Newest first, so the first row is the one just archived.
-        Find("HistoryRow").Click();
+        Find("HistoryRow");
+        RowLabel().Click();
 
+        if (!WaitFor(() => FindAll("SummarySplit").Count == 4, Timeout))
+        {
+            Fail($"Expected the archived session's 4 splits, found {FindAll("SummarySplit").Count}");
+        }
         Find("SummarySessionStart");
-        Assert.True(WaitFor(() => FindAll("SummarySplit").Count == 4, Timeout), $"Found {FindAll("SummarySplit").Count} splits");
 
         App.Navigate().Back();
         Find("HistoryList");
@@ -59,18 +74,31 @@ public class HistoryTests(AppFixture fixture) : AppTest(fixture)
     [Fact]
     public void SwipeDelete_RemovesSession()
     {
+        // Two sessions, so the second row, clear of the status bar, can be swiped.
+        ArchiveSession(1);
+        Tab("Timing");
         ArchiveSession(1);
         int before = HistoryCount();
-        Assert.True(before > 0);
+        Assert.True(before >= 2);
 
-        App.ExecuteScript("mobile: swipeGesture", new Dictionary<string, object>
+        // A plain touch first, then an element click, each after a fresh swipe:
+        // a tap that misses still closes the swipe view.
+        string where = "";
+        foreach (bool touch in new[] { true, false })
         {
-            ["elementId"] = Find("HistoryRow").Id,
-            ["direction"] = "left",
-            ["percent"] = 0.75,
-        });
-        FindText("Delete").Click();
+            // Swipe across the whole row, at the height of its lower label.
+            SwipeLeft(FindAll("HistoryRow")[1], RowLabel(1));
 
-        Assert.True(WaitFor(() => FindAll("HistoryRow").Count == before - 1, Timeout));
+            AppiumElement delete = null;
+            bool shown = WaitFor(() => (delete = FindAll("HistoryDelete").FirstOrDefault()
+                ?? App.FindElements(MobileBy.AndroidUIAutomator("new UiSelector().textMatches(\"(?i)delete\")")).FirstOrDefault()) != null, Timeout);
+            if (!shown) Fail("No element showing Delete");
+            where += $" {(touch ? "tap" : "click")} at {delete.Location} size {delete.Size};";
+
+            if (touch) Tap(delete); else delete.Click();
+            if (WaitFor(() => FindAll("HistoryRow").Count == before - 1, TimeSpan.FromSeconds(5))) return;
+        }
+
+        Fail($"Session not deleted.{where} rows {FindAll("HistoryRow").Count}, expected {before - 1}");
     }
 }

@@ -14,6 +14,8 @@ namespace PursuitTimer.UITests;
 /// </summary>
 public sealed class AppFixture : IDisposable
 {
+    public const string Package = "me.veloti.pursuittimer";
+
     public AndroidDriver Driver { get; }
 
     public string SkipReason { get; }
@@ -31,11 +33,19 @@ public sealed class AppFixture : IDisposable
                 throw new InvalidOperationException("Set PURSUITTIMER_APK to the path of a debug APK built with EmbedAssembliesIntoApk=true.");
             }
 
+            // dotnet test runs from the test output folder, so a relative path is
+            // taken from the folder dotnet test was started in when it exists there.
+            string apkPath = Path.IsPathRooted(apk) ? apk : Path.GetFullPath(apk, StartFolder());
+            if (!File.Exists(apkPath))
+            {
+                throw new FileNotFoundException($"PURSUITTIMER_APK points at {apkPath}, which does not exist.");
+            }
+
             AppiumOptions options = new()
             {
                 AutomationName = AutomationName.AndroidUIAutomator2,
                 PlatformName = "Android",
-                App = Path.GetFullPath(apk),
+                App = apkPath,
             };
             // English strings, whatever the device language is.
             options.AddAdditionalAppiumOption("language", "en");
@@ -50,6 +60,19 @@ public sealed class AppFixture : IDisposable
         {
             SkipReason = $"UI tests need an Appium server and an APK: {ex.Message}";
         }
+    }
+
+    /// <summary>
+    /// The repository root when the tests run from inside it, else the current folder.
+    /// </summary>
+    private static string StartFolder()
+    {
+        for (DirectoryInfo dir = new(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "PursuitTimer.sln"))) return dir.FullName;
+        }
+
+        return Directory.GetCurrentDirectory();
     }
 
     public void Dispose()
@@ -74,6 +97,8 @@ public abstract partial class AppTest
         Assert.SkipWhen(fixture.Driver == null, fixture.SkipReason ?? "");
         App = fixture.Driver;
 
+        DismissSystemDialog();
+
         if (!_popupHandled)
         {
             // The "what's new" popup shows on the first launch of a version.
@@ -89,21 +114,116 @@ public abstract partial class AppTest
     protected AppiumElement Find(string automationId)
     {
         AppiumElement element = null;
-        bool found = WaitFor(() => (element = App.FindElements(MobileBy.Id(automationId)).FirstOrDefault()) != null, Timeout);
-        Assert.True(found, $"No element with AutomationId {automationId}");
+        bool found = WaitFor(() =>
+        {
+            element = FindAll(automationId).FirstOrDefault();
+            if (element == null) DismissSystemDialog();
+            return element != null;
+        }, Timeout);
+        if (!found) Fail($"No element with AutomationId {automationId}");
         return element;
     }
 
-    protected IReadOnlyList<AppiumElement> FindAll(string automationId) =>
-        App.FindElements(MobileBy.Id(automationId));
+    /// <summary>
+    /// Elements by AutomationId. MAUI reports it as the resource id on Android; the
+    /// content description and a bare resource id are tried too.
+    /// </summary>
+    protected IReadOnlyList<AppiumElement> FindAll(string automationId)
+    {
+        IReadOnlyList<AppiumElement> elements = App.FindElements(MobileBy.Id(automationId));
+        if (elements.Count == 0) elements = App.FindElements(MobileBy.AccessibilityId(automationId));
+        if (elements.Count == 0)
+        {
+            elements = App.FindElements(MobileBy.AndroidUIAutomator($"new UiSelector().resourceIdMatches(\"(.*:id/)?{automationId}\")"));
+        }
+        return elements;
+    }
 
     protected bool Exists(string automationId) => FindAll(automationId).Count > 0;
+
+    /// <summary>
+    /// Emulators on CI sometimes show "... isn't responding" for the launcher or
+    /// system UI, covering the app. Picks Wait so the app is visible again.
+    /// Returns true when a dialog was dismissed.
+    /// </summary>
+    protected bool DismissSystemDialog()
+    {
+        AppiumElement wait = App.FindElements(MobileBy.Id("android:id/aerr_wait")).FirstOrDefault();
+        if (wait == null) return false;
+
+        wait.Click();
+        if (App.CurrentPackage != AppFixture.Package) App.ActivateApp(AppFixture.Package);
+        return true;
+    }
+
+    /// <summary>
+    /// Fails the test with what is on screen: the page source goes into the message,
+    /// and the source and a screenshot are saved next to the test results.
+    /// </summary>
+    protected void Fail(string message)
+    {
+        string source = "";
+        try
+        {
+            source = App.PageSource;
+            string folder = Environment.GetEnvironmentVariable("PURSUITTIMER_UITEST_ARTIFACTS");
+            if (!string.IsNullOrEmpty(folder))
+            {
+                Directory.CreateDirectory(folder);
+                string name = $"{GetType().Name}-{DateTime.UtcNow:HHmmssfff}";
+                File.WriteAllText(Path.Combine(folder, name + ".xml"), source);
+                File.WriteAllBytes(Path.Combine(folder, name + ".png"), App.GetScreenshot().AsByteArray);
+            }
+        }
+        catch (WebDriverException ex)
+        {
+            source = $"(could not read the screen: {ex.Message})";
+        }
+
+        string activity = "";
+        try { activity = $" Package {App.CurrentPackage}, activity {App.CurrentActivity}."; } catch (WebDriverException) { }
+
+        Assert.Fail($"{message}.{activity} Screen:\n{Describe(source)}");
+    }
+
+    /// <summary>
+    /// One line per element that has an id, text or description, so a failure
+    /// message shows what is on screen without the whole layout tree.
+    /// </summary>
+    private static string Describe(string source)
+    {
+        try
+        {
+            IEnumerable<string> lines = System.Xml.Linq.XDocument.Parse(source).Descendants()
+                .Select(e => new
+                {
+                    Class = (string)e.Attribute("class"),
+                    Id = (string)e.Attribute("resource-id"),
+                    Text = (string)e.Attribute("text"),
+                    Desc = (string)e.Attribute("content-desc"),
+                    Bounds = (string)e.Attribute("bounds"),
+                })
+                .Where(x => !string.IsNullOrEmpty(x.Id) || !string.IsNullOrEmpty(x.Text) || !string.IsNullOrEmpty(x.Desc))
+                .Select(x => $"  {x.Class?.Split('.').Last()} id={x.Id} text={x.Text} desc={x.Desc} {x.Bounds}")
+                .Take(200);
+            return string.Join("\n", lines);
+        }
+        catch (System.Xml.XmlException)
+        {
+            return source.Length > 6000 ? source[..6000] + "..." : source;
+        }
+    }
 
     protected AppiumElement FindText(string text)
     {
         AppiumElement element = null;
-        bool found = WaitFor(() => (element = TryFindText(text)) != null, Timeout);
-        Assert.True(found, $"No element showing {text}");
+        bool found = WaitFor(() =>
+        {
+            element = TryFindText(text);
+            if (element == null) DismissSystemDialog();
+            return element != null;
+        }, Timeout);
+        if (!found) Fail($"No element showing {text}");
         return element;
     }
 
@@ -111,13 +231,60 @@ public abstract partial class AppTest
     {
         string quoted = text.Replace("\"", "\\\"");
         return App.FindElements(MobileBy.AndroidUIAutomator($"new UiSelector().description(\"{quoted}\")")).FirstOrDefault()
-            ?? App.FindElements(MobileBy.AndroidUIAutomator($"new UiSelector().text(\"{quoted}\")")).FirstOrDefault();
+            ?? App.FindElements(MobileBy.AndroidUIAutomator($"new UiSelector().text(\"{quoted}\")")).FirstOrDefault()
+            // Buttons may show their text in capitals.
+            ?? App.FindElements(MobileBy.AndroidUIAutomator($"new UiSelector().textMatches(\"(?i){quoted}\")")).FirstOrDefault();
     }
 
     /// <summary>
     /// Taps a bottom tab by its title.
     /// </summary>
     protected void Tab(string title) => FindText(title).Click();
+
+    /// <summary>
+    /// A finger tap held for a moment, as a person taps. The history rows sit in a
+    /// SwipeView, which ignores the instant tap that a plain click sends.
+    /// </summary>
+    protected void Tap(AppiumElement element)
+    {
+        (int x, int y) = Center(element);
+        PointerInputDevice finger = new(PointerKind.Touch, "finger");
+        ActionSequence tap = new(finger, 0);
+        tap.AddAction(finger.CreatePointerMove(CoordinateOrigin.Viewport, x, y, TimeSpan.Zero));
+        tap.AddAction(finger.CreatePointerDown(MouseButton.Touch));
+        tap.AddAction(finger.CreatePause(TimeSpan.FromMilliseconds(120)));
+        tap.AddAction(finger.CreatePointerUp(MouseButton.Touch));
+        App.PerformActions([tap]);
+    }
+
+    /// <summary>
+    /// Drags a finger across an element from right to left in small steps,
+    /// at the height of <paramref name="at"/> when given.
+    /// </summary>
+    protected void SwipeLeft(AppiumElement element, AppiumElement at = null)
+    {
+        (int _, int y) = Center(at ?? element);
+        int startX = element.Location.X + element.Size.Width * 9 / 10;
+        int endX = element.Location.X + element.Size.Width / 10;
+        const int steps = 10;
+
+        PointerInputDevice finger = new(PointerKind.Touch, "finger");
+        ActionSequence swipe = new(finger, 0);
+        swipe.AddAction(finger.CreatePointerMove(CoordinateOrigin.Viewport, startX, y, TimeSpan.Zero));
+        swipe.AddAction(finger.CreatePointerDown(MouseButton.Touch));
+        swipe.AddAction(finger.CreatePause(TimeSpan.FromMilliseconds(100)));
+        for (int i = 1; i <= steps; i++)
+        {
+            int x = startX + (endX - startX) * i / steps;
+            swipe.AddAction(finger.CreatePointerMove(CoordinateOrigin.Viewport, x, y, TimeSpan.FromMilliseconds(60)));
+        }
+        swipe.AddAction(finger.CreatePause(TimeSpan.FromMilliseconds(100)));
+        swipe.AddAction(finger.CreatePointerUp(MouseButton.Touch));
+        App.PerformActions([swipe]);
+    }
+
+    private static (int X, int Y) Center(AppiumElement element) =>
+        (element.Location.X + element.Size.Width / 2, element.Location.Y + element.Size.Height / 2);
 
     protected string TimingText => Find("TimingText").Text;
 
@@ -132,7 +299,7 @@ public abstract partial class AppTest
         if (!Exists("TimingText"))
         {
             if (TryFindText("Timing") is AppiumElement timing) timing.Click();
-            else App.Navigate().Back();
+            else App.ActivateApp(AppFixture.Package);
         }
 
         if (TimingText != "Start")
