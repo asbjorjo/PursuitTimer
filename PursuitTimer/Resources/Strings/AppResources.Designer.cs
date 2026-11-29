@@ -221,5 +221,104 @@ namespace PursuitTimer.Resources.Strings {
                 return ResourceManager.GetString("TolerancePositive", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Slett.
+        /// </summary>
+        public static string Delete {
+            get {
+                return ResourceManager.GetString("Delete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Historikk.
+        /// </summary>
+        public static string History {
+            get {
+                return ResourceManager.GetString("History", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to For alltid.
+        /// </summary>
+        public static string KeepForever {
+            get {
+                return ResourceManager.GetString("KeepForever", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Behold historikk.
+        /// </summary>
+        public static string KeepHistory {
+            get {
+                return ResourceManager.GetString("KeepHistory", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Eldre økter slettes når du lagrer..
+        /// </summary>
+        public static string KeepHistoryHint {
+            get {
+                return ResourceManager.GetString("KeepHistoryHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 1 måned.
+        /// </summary>
+        public static string KeepOneMonth {
+            get {
+                return ResourceManager.GetString("KeepOneMonth", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 1 år.
+        /// </summary>
+        public static string KeepOneYear {
+            get {
+                return ResourceManager.GetString("KeepOneYear", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 6 måneder.
+        /// </summary>
+        public static string KeepSixMonths {
+            get {
+                return ResourceManager.GetString("KeepSixMonths", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 3 måneder.
+        /// </summary>
+        public static string KeepThreeMonths {
+            get {
+                return ResourceManager.GetString("KeepThreeMonths", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to runder.
+        /// </summary>
+        public static string Laps {
+            get {
+                return ResourceManager.GetString("Laps", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ingen lagrede økter ennå.
+        /// </summary>
+        public static string NoSessions {
+            get {
+                return ResourceManager.GetString("NoSessions", resourceCulture);
+            }
+        }
     }
 }

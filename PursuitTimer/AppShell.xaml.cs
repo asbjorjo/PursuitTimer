@@ -5,6 +5,8 @@ public partial class AppShell : Shell
     public AppShell()
     {
         InitializeComponent();
+
+        Routing.RegisterRoute(HistoryPageModel.SummaryRoute, typeof(Pages.SummaryPage));
     }
 
     protected override void OnNavigating(ShellNavigatingEventArgs args)

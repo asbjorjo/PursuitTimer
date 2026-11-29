@@ -13,7 +13,7 @@
     </ContentPage.BindingContext>
 
     <Grid
-        RowDefinitions="50,50,50,50,50,*,50">
+        RowDefinitions="50,50,50,50,50,Auto,*,50">
 
         <FlexLayout JustifyContent="SpaceBetween"
                     Grid.Row="0">
@@ -62,7 +62,26 @@
         </FlexLayout>
 
         <FlexLayout JustifyContent="SpaceBetween"
-                    Grid.Row="6">
+                    Grid.Row="4">
+            <Label
+                FontSize="24"
+                Text="{x:Static strings:AppResources.KeepHistory}"
+            />
+            <Picker
+                x:Name="RetentionPicker"
+                FontSize="24"
+                ItemsSource="{Binding RetentionOptions}"
+                SelectedItem="{Binding SelectedRetention}"
+            />
+        </FlexLayout>
+        <Label
+            Grid.Row="5"
+            FontSize="14"
+            Text="{x:Static strings:AppResources.KeepHistoryHint}"
+        />
+
+        <FlexLayout JustifyContent="SpaceBetween"
+                    Grid.Row="7">
             <Button
                 x:Name="CancelBtn"
                 FlexLayout.Basis="50%"

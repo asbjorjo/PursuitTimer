@@ -171,4 +171,37 @@
   <data name="TolerancePositive" xml:space="preserve">
     <value>Tillatt over</value>
   </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Slett</value>
+  </data>
+  <data name="History" xml:space="preserve">
+    <value>Historikk</value>
+  </data>
+  <data name="KeepForever" xml:space="preserve">
+    <value>For alltid</value>
+  </data>
+  <data name="KeepHistory" xml:space="preserve">
+    <value>Behold historikk</value>
+  </data>
+  <data name="KeepHistoryHint" xml:space="preserve">
+    <value>Eldre økter slettes når du lagrer.</value>
+  </data>
+  <data name="KeepOneMonth" xml:space="preserve">
+    <value>1 måned</value>
+  </data>
+  <data name="KeepOneYear" xml:space="preserve">
+    <value>1 år</value>
+  </data>
+  <data name="KeepSixMonths" xml:space="preserve">
+    <value>6 måneder</value>
+  </data>
+  <data name="KeepThreeMonths" xml:space="preserve">
+    <value>3 måneder</value>
+  </data>
+  <data name="Laps" xml:space="preserve">
+    <value>runder</value>
+  </data>
+  <data name="NoSessions" xml:space="preserve">
+    <value>Ingen lagrede økter ennå</value>
+  </data>
 </root>

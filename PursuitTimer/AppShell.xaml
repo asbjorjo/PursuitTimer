@@ -39,6 +39,14 @@
                 ContentTemplate="{DataTemplate pages:SummaryPage}"/>
         </Tab>
         <Tab
+            Title="{x:Static strings:AppResources.History}"
+            Route="History"
+            Icon="{mi:Fluent Icon=History32}"
+            IsEnabled="{Binding TimerRunning, Converter={StaticResource InvertedBoolConverter}}">
+            <ShellContent
+                ContentTemplate="{DataTemplate pages:HistoryPage}"/>
+        </Tab>
+        <Tab
             Title="{x:Static strings:AppResources.Setup}"
             Icon="{mi:Fluent Icon=Settings32}"
             IsEnabled="{Binding TimerRunning, Converter={StaticResource InvertedBoolConverter}}">

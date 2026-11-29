@@ -35,6 +35,7 @@ public partial class TimingPageModel : ObservableRecipient, IRecipient<TimingTar
     {
         _session = TimingSessionHelper.GetTimingSession();
         _monochrome = SettingsHelper.GetMonochrome();
+        SessionHistoryHelper.Prune(SettingsHelper.GetHistoryCutoff());
 
         UpdateState();
     }
