@@ -250,7 +250,7 @@ namespace PursuitTimer.Resources.Strings {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Behold historikk.
+        ///   Looks up a localized string similar to Behold økter.
         /// </summary>
         public static string KeepHistory {
             get {
@@ -426,6 +426,105 @@ namespace PursuitTimer.Resources.Strings {
         public static string ColorsSameAll {
             get {
                 return ResourceManager.GetString("ColorsSameAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mål.
+        /// </summary>
+        public static string SectionTarget {
+            get {
+                return ResourceManager.GetString("SectionTarget", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Farger.
+        /// </summary>
+        public static string SectionColors {
+            get {
+                return ResourceManager.GetString("SectionColors", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Historikk.
+        /// </summary>
+        public static string SectionHistory {
+            get {
+                return ResourceManager.GetString("SectionHistory", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Måltid.
+        /// </summary>
+        public static string TargetTime {
+            get {
+                return ResourceManager.GetString("TargetTime", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Innenfor mål: {0:F2} – {1:F2} s.
+        /// </summary>
+        public static string WithinRange {
+            get {
+                return ResourceManager.GetString("WithinRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Farger etter resultat.
+        /// </summary>
+        public static string SplitColors {
+            get {
+                return ResourceManager.GetString("SplitColors", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Trykk på en farge for å endre den..
+        /// </summary>
+        public static string TapColorHint {
+            get {
+                return ResourceManager.GetString("TapColorHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Under.
+        /// </summary>
+        public static string ChipUnder {
+            get {
+                return ResourceManager.GetString("ChipUnder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Innenfor.
+        /// </summary>
+        public static string ChipWithin {
+            get {
+                return ResourceManager.GetString("ChipWithin", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Over.
+        /// </summary>
+        public static string ChipOver {
+            get {
+                return ResourceManager.GetString("ChipOver", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ferdig.
+        /// </summary>
+        public static string Done {
+            get {
+                return ResourceManager.GetString("Done", resourceCulture);
             }
         }
     }

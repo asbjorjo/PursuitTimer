@@ -181,7 +181,7 @@
     <value>For alltid</value>
   </data>
   <data name="KeepHistory" xml:space="preserve">
-    <value>Behold historikk</value>
+    <value>Behold økter</value>
   </data>
   <data name="KeepHistoryHint" xml:space="preserve">
     <value>Eldre økter slettes når du lagrer.</value>
@@ -239,5 +239,38 @@
   </data>
   <data name="ColorsSameAll" xml:space="preserve">
     <value>Alle tre har samme farge.</value>
+  </data>
+  <data name="SectionTarget" xml:space="preserve">
+    <value>Mål</value>
+  </data>
+  <data name="SectionColors" xml:space="preserve">
+    <value>Farger</value>
+  </data>
+  <data name="SectionHistory" xml:space="preserve">
+    <value>Historikk</value>
+  </data>
+  <data name="TargetTime" xml:space="preserve">
+    <value>Måltid</value>
+  </data>
+  <data name="WithinRange" xml:space="preserve">
+    <value>Innenfor mål: {0:F2} – {1:F2} s</value>
+  </data>
+  <data name="SplitColors" xml:space="preserve">
+    <value>Farger etter resultat</value>
+  </data>
+  <data name="TapColorHint" xml:space="preserve">
+    <value>Trykk på en farge for å endre den.</value>
+  </data>
+  <data name="ChipUnder" xml:space="preserve">
+    <value>Under</value>
+  </data>
+  <data name="ChipWithin" xml:space="preserve">
+    <value>Innenfor</value>
+  </data>
+  <data name="ChipOver" xml:space="preserve">
+    <value>Over</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Ferdig</value>
   </data>
 </root>

@@ -9,15 +9,15 @@ public partial class SettingsPageModel : ObservableObject
     public partial bool Monochrome { get; set; } = false;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DuplicateColorWarning), nameof(HasDuplicateColors))]
+    [NotifyPropertyChangedFor(nameof(DuplicateColorWarning), nameof(HasDuplicateColors), nameof(TextColorAbove))]
     public partial Color ColorAbove { get; set; } = TimingSettings.Default.Above;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DuplicateColorWarning), nameof(HasDuplicateColors))]
+    [NotifyPropertyChangedFor(nameof(DuplicateColorWarning), nameof(HasDuplicateColors), nameof(TextColorWithin))]
     public partial Color ColorWithin { get; set; } = TimingSettings.Default.Within;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DuplicateColorWarning), nameof(HasDuplicateColors))]
+    [NotifyPropertyChangedFor(nameof(DuplicateColorWarning), nameof(HasDuplicateColors), nameof(TextColorBelow))]
     public partial Color ColorBelow { get; set; } = TimingSettings.Default.Below;
 
     /// <summary>
@@ -41,14 +41,85 @@ public partial class SettingsPageModel : ObservableObject
 
     public bool HasDuplicateColors => !string.IsNullOrEmpty(DuplicateColorWarning);
 
+    /// <summary>Text on each colour chip, black or white to stay readable on the chip's colour.</summary>
+    public Color TextColorAbove => ColorHelper.ReadableTextColor(ColorAbove);
+    public Color TextColorWithin => ColorHelper.ReadableTextColor(ColorWithin);
+    public Color TextColorBelow => ColorHelper.ReadableTextColor(ColorBelow);
+
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WithinRangeText), nameof(SampleUnder), nameof(SampleWithin), nameof(SampleOver))]
     public partial double Target { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WithinRangeText), nameof(SampleUnder), nameof(SampleWithin), nameof(SampleOver))]
     public partial double ToleranceOver { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WithinRangeText), nameof(SampleUnder), nameof(SampleWithin), nameof(SampleOver))]
     public partial double ToleranceUnder { get; set; }
+
+    /// <summary>The range of times that count as within target, e.g. "Within target: 9.80 – 10.30 s".</summary>
+    public string WithinRangeText
+    {
+        get
+        {
+            (double low, double high) = TargetPreviewHelper.WithinRange(Target, ToleranceUnder, ToleranceOver);
+            return string.Format(AppResources.WithinRange, low, high);
+        }
+    }
+
+    // One sample time per result, shown on the colour chips.
+    public string SampleUnder => TargetPreviewHelper.Samples(Target, ToleranceUnder, ToleranceOver).Under.ToString("F2");
+    public string SampleWithin => TargetPreviewHelper.Samples(Target, ToleranceUnder, ToleranceOver).Within.ToString("F2");
+    public string SampleOver => TargetPreviewHelper.Samples(Target, ToleranceUnder, ToleranceOver).Over.ToString("F2");
+
+    private enum ColorSlot { None, Above, Within, Below }
+
+    private ColorSlot _editing = ColorSlot.None;
+
+    /// <summary>True while the bottom sheet for picking one colour is open.</summary>
+    [ObservableProperty]
+    public partial bool IsColorSheetOpen { get; set; }
+
+    [ObservableProperty]
+    public partial string ColorSheetTitle { get; set; } = string.Empty;
+
+    /// <summary>The colour shown in the sheet; changes go straight to the colour being edited.</summary>
+    [ObservableProperty]
+    public partial Color SheetColor { get; set; } = Colors.Transparent;
+
+    partial void OnSheetColorChanged(Color value)
+    {
+        switch (_editing)
+        {
+            case ColorSlot.Above: ColorAbove = value; break;
+            case ColorSlot.Within: ColorWithin = value; break;
+            case ColorSlot.Below: ColorBelow = value; break;
+        }
+    }
+
+    [RelayCommand]
+    public void EditColor(string slot)
+    {
+        if (Monochrome || !Enum.TryParse(slot, out ColorSlot parsed) || parsed == ColorSlot.None) return;
+
+        _editing = ColorSlot.None;
+        (SheetColor, ColorSheetTitle) = parsed switch
+        {
+            ColorSlot.Above => (ColorAbove, AppResources.ColorAbove),
+            ColorSlot.Within => (ColorWithin, AppResources.ColorWithin),
+            _ => (ColorBelow, AppResources.ColorBelow),
+        };
+        _editing = parsed;
+        IsColorSheetOpen = true;
+    }
+
+    [RelayCommand]
+    public void CloseColorSheet()
+    {
+        _editing = ColorSlot.None;
+        IsColorSheetOpen = false;
+    }
 
     public List<RetentionOption> RetentionOptions { get; } =
     [
@@ -64,6 +135,8 @@ public partial class SettingsPageModel : ObservableObject
 
     public void InitSettings()
     {
+        CloseColorSheet();
+
         TimingSettings settings = SettingsHelper.GetTimingSettings();
         Monochrome = settings.Monochrome;
         ColorAbove = settings.Above;
@@ -83,6 +156,8 @@ public partial class SettingsPageModel : ObservableObject
     [RelayCommand]
     public async Task Save()
     {
+        CloseColorSheet();
+
         TimingTarget target = new()
         {
             Target = TimeSpan.FromSeconds(Target),
@@ -138,6 +213,7 @@ public partial class SettingsPageModel : ObservableObject
     [RelayCommand]
     public async Task Cancel()
     {
+        CloseColorSheet();
         await Shell.Current.GoToAsync("//PursuitTimer/Timing");
     }
 
