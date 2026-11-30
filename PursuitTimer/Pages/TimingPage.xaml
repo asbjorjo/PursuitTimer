@@ -11,7 +11,9 @@
         <pageModels:TimingPageModel/>
     </ContentPage.BindingContext>
 
-    <Grid AutomationId="TimingArea">
+    <!-- The text is fitted to this grid, not the page: the page runs edge to edge
+         since .NET 10, and the grid keeps clear of the notch and the home indicator. -->
+    <Grid x:Name="TimingArea" AutomationId="TimingArea" SizeChanged="OnTimingAreaSizeChanged">
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
