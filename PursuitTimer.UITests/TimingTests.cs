@@ -34,7 +34,7 @@ public class TimingTests(AppFixture fixture) : AppTest(fixture)
         TakeSplits(1);
         string before = TimingText;
 
-        App.TerminateApp(App.CurrentPackage);
+        App.TerminateApp(Android.CurrentPackage);
         App.ActivateApp(AppFixture.Package);
 
         Assert.True(WaitFor(() => Exists("TimingText") && TimingText == before, Timeout), $"Expected {before}");
