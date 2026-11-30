@@ -144,8 +144,8 @@ jobs:
             adb shell settings put system screen_off_timeout 2147483647
             adb shell settings put global hide_error_dialogs 1
             adb shell input keyevent KEYCODE_WAKEUP
-            PURSUITTIMER_UITEST_LOCALE=nb-NO PURSUITTIMER_SCREENSHOTS="$SHOTS/no-NO/images/${{ matrix.folder }}" dotnet test --project PursuitTimer.UITests --no-build --filter-class PursuitTimer.UITests.StoreScreenshots --report-xunit-trx --results-directory TestResults; status=$?; adb logcat -d > logcat-nb-NO.txt; grep -iE "AndroidRuntime|FATAL|Exception|monodroid|DOTNET" logcat-nb-NO.txt | tail -n 120; exit $status
-            PURSUITTIMER_UITEST_LOCALE=en-US PURSUITTIMER_SCREENSHOTS="$SHOTS/en-US/images/${{ matrix.folder }}" dotnet test --project PursuitTimer.UITests --no-build --filter-class PursuitTimer.UITests.StoreScreenshots --report-xunit-trx --results-directory TestResults; status=$?; adb logcat -d > logcat-en-US.txt; grep -iE "AndroidRuntime|FATAL|Exception|monodroid|DOTNET" logcat-en-US.txt | tail -n 120; exit $status
+            PURSUITTIMER_UITEST_LOCALE=nb-NO PURSUITTIMER_SCREENSHOTS="$SHOTS/no-NO/images/${{ matrix.folder }}" dotnet test --project PursuitTimer.UITests --no-build --filter-class PursuitTimer.UITests.StoreScreenshots --report-xunit-trx --results-directory TestResults; status=$?; adb logcat -d > logcat-nb-NO.txt; grep -A40 "FATAL EXCEPTION" logcat-nb-NO.txt | head -n 120; grep -E "pursuittimer|crc64|Maui|mono|DOTNET|System\.[A-Za-z.]*Exception" logcat-nb-NO.txt | tail -n 150; exit $status
+            PURSUITTIMER_UITEST_LOCALE=en-US PURSUITTIMER_SCREENSHOTS="$SHOTS/en-US/images/${{ matrix.folder }}" dotnet test --project PursuitTimer.UITests --no-build --filter-class PursuitTimer.UITests.StoreScreenshots --report-xunit-trx --results-directory TestResults; status=$?; adb logcat -d > logcat-en-US.txt; grep -A40 "FATAL EXCEPTION" logcat-en-US.txt | head -n 120; grep -E "pursuittimer|crc64|Maui|mono|DOTNET|System\.[A-Za-z.]*Exception" logcat-en-US.txt | tail -n 150; exit $status
 
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
