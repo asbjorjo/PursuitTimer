@@ -27,5 +27,16 @@
             TextColor="{Binding TextColor}"
             HorizontalTextAlignment="Center"
             VerticalTextAlignment="Center"/>
+        <!-- Measures the timing texts at a known font size, so the timing text can be
+             sized to fit. Never seen: it is transparent and empty except while measuring. -->
+        <Label
+            x:Name="Measurer"
+            FontAttributes="Bold"
+            FontSize="100"
+            HorizontalOptions="Start"
+            VerticalOptions="Start"
+            Opacity="0"
+            InputTransparent="True"
+            AutomationProperties.IsInAccessibleTree="False"/>
     </Grid>
 </ContentPage>
