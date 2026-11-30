@@ -81,19 +81,33 @@ public class HistoryTests(AppFixture fixture) : AppTest(fixture)
         int before = HistoryCount();
         Assert.True(before >= 2);
 
-        // A plain touch first, then an element click, each after a fresh swipe:
-        // a tap that misses still closes the swipe view.
+        // On a device the row must be dragged far and let go before it stays open,
+        // and Delete only works once it has. A short drag springs back, and a tap
+        // that misses closes the row again, so each try starts with a fresh swipe.
         string where = "";
         foreach (bool touch in new[] { true, false })
         {
-            // Swipe across the whole row, at the height of its lower label.
+            int restX = RowLabel(1).Location.X;
             SwipeLeft(FindAll("HistoryRow")[1], RowLabel(1));
+
+            // Open means the row's content has moved left and come to rest.
+            int lastX = int.MinValue;
+            bool open = WaitFor(() =>
+            {
+                int x = RowLabel(1).Location.X;
+                bool settled = x == lastX && x < restX - 100;
+                lastX = x;
+                if (!settled) Thread.Sleep(250);
+                return settled;
+            }, Timeout);
+            // Accessibility bounds may not follow the slide, so try Delete either way.
+            where += $" {(touch ? "tap" : "click")}: row label from x {restX} to {lastX}{(open ? "" : " (never settled open)")}";
 
             AppiumElement delete = null;
             bool shown = WaitFor(() => (delete = FindAll("HistoryDelete").FirstOrDefault()
                 ?? App.FindElements(MobileBy.AndroidUIAutomator("new UiSelector().textMatches(\"(?i)delete\")")).FirstOrDefault()) != null, Timeout);
             if (!shown) Fail("No element showing Delete");
-            where += $" {(touch ? "tap" : "click")} at {delete.Location} size {delete.Size};";
+            where += $", Delete at {delete.Location} size {delete.Size};";
 
             if (touch) Tap(delete); else delete.Click();
             if (WaitFor(() => FindAll("HistoryRow").Count == before - 1, TimeSpan.FromSeconds(5))) return;

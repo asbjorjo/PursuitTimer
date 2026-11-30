@@ -265,8 +265,8 @@ public abstract partial class AppTest
     {
         (int _, int y) = Center(at ?? element);
         int startX = element.Location.X + element.Size.Width * 9 / 10;
-        int endX = element.Location.X + element.Size.Width / 10;
-        const int steps = 10;
+        int endX = element.Location.X + element.Size.Width / 20;
+        const int steps = 20;
 
         PointerInputDevice finger = new(PointerKind.Touch, "finger");
         ActionSequence swipe = new(finger, 0);
@@ -276,9 +276,10 @@ public abstract partial class AppTest
         for (int i = 1; i <= steps; i++)
         {
             int x = startX + (endX - startX) * i / steps;
-            swipe.AddAction(finger.CreatePointerMove(CoordinateOrigin.Viewport, x, y, TimeSpan.FromMilliseconds(60)));
+            swipe.AddAction(finger.CreatePointerMove(CoordinateOrigin.Viewport, x, y, TimeSpan.FromMilliseconds(40)));
         }
-        swipe.AddAction(finger.CreatePause(TimeSpan.FromMilliseconds(100)));
+        // Hold still before letting go, so the release is not read as a fling.
+        swipe.AddAction(finger.CreatePause(TimeSpan.FromMilliseconds(300)));
         swipe.AddAction(finger.CreatePointerUp(MouseButton.Touch));
         App.PerformActions([swipe]);
     }
