@@ -34,5 +34,6 @@ public partial class HistoryPage : ContentPage
                 return;
             }
         }
+        System.Diagnostics.Debug.WriteLine($"History delete: no session found from {sender}");
     }
 }

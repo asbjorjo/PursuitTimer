@@ -248,6 +248,11 @@ public abstract partial class AppTest
     protected void Tap(AppiumElement element)
     {
         (int x, int y) = Center(element);
+        TapAt(x, y);
+    }
+
+    protected void TapAt(int x, int y)
+    {
         PointerInputDevice finger = new(PointerKind.Touch, "finger");
         ActionSequence tap = new(finger, 0);
         tap.AddAction(finger.CreatePointerMove(CoordinateOrigin.Viewport, x, y, TimeSpan.Zero));

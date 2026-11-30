@@ -87,21 +87,24 @@ public class HistoryTests(AppFixture fixture) : AppTest(fixture)
         string where = "";
         foreach (bool touch in new[] { true, false })
         {
-            int restX = RowLabel(1).Location.X;
+            // The label's left edge is clipped at the list's edge as it slides out,
+            // so measure the slide by its right edge.
+            int Right() { AppiumElement label = RowLabel(1); return label.Location.X + label.Size.Width; }
+            int restRight = Right();
             SwipeLeft(FindAll("HistoryRow")[1], RowLabel(1));
 
             // Open means the row's content has moved left and come to rest.
-            int lastX = int.MinValue;
+            int lastRight = int.MinValue;
             bool open = WaitFor(() =>
             {
-                int x = RowLabel(1).Location.X;
-                bool settled = x == lastX && x < restX - 100;
-                lastX = x;
+                int right = Right();
+                bool settled = right == lastRight && right < restRight - 100;
+                lastRight = right;
                 if (!settled) Thread.Sleep(250);
                 return settled;
             }, Timeout);
-            // Accessibility bounds may not follow the slide, so try Delete either way.
-            where += $" {(touch ? "tap" : "click")}: row label from x {restX} to {lastX}{(open ? "" : " (never settled open)")}";
+            int slid = restRight - lastRight;
+            where += $" {(touch ? "tap" : "click")}: row slid {slid}px{(open ? "" : " (never settled open)")}";
 
             AppiumElement delete = null;
             bool shown = WaitFor(() => (delete = FindAll("HistoryDelete").FirstOrDefault()
@@ -109,7 +112,17 @@ public class HistoryTests(AppFixture fixture) : AppTest(fixture)
             if (!shown) Fail("No element showing Delete");
             where += $", Delete at {delete.Location} size {delete.Size};";
 
-            if (touch) Tap(delete); else delete.Click();
+            // Aim at the middle of the uncovered strip, which may be narrower than
+            // the Delete item's own bounds.
+            AppiumElement row = FindAll("HistoryRow")[1];
+            int rowRight = row.Location.X + row.Size.Width;
+            int x = open ? rowRight - slid / 2 : delete.Location.X + delete.Size.Width / 2;
+            int y = delete.Location.Y + delete.Size.Height / 2;
+            where += $" aimed at ({x},{y});";
+            Thread.Sleep(500);
+
+            if (touch) TapAt(x, y);
+            else App.ExecuteScript("mobile: clickGesture", new Dictionary<string, object> { ["x"] = x, ["y"] = y });
             if (WaitFor(() => FindAll("HistoryRow").Count == before - 1, TimeSpan.FromSeconds(5))) return;
         }
 
