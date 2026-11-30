@@ -5,9 +5,12 @@ namespace PursuitTimer.Pages.Models;
 public partial class TimingPageModel : ObservableRecipient, IRecipient<TimingTargetChangedMessage>, IRecipient<TabReselectedMessage>, IRecipient<TimingSessionRequestMessage>, IRecipient<SettingsChangedMessage>
 {
     private const string TimingSplitFormat = "ss'.'ff";
-    private const double NominalWidth = 860;
-    private const double NominalFontSize = 260;
     
+    // Rough size of the timing text at a font size, used only until the real text is measured.
+    private const double EstimatedFontSize = 100;
+    private const double EstimatedTextWidth = 330;
+    private const double EstimatedTextHeight = 140;
+
     private TimingSession _session = new();
     private TimingSettings _settings = TimingSettings.Default;
 
@@ -73,18 +76,29 @@ public partial class TimingPageModel : ObservableRecipient, IRecipient<TimingTar
         Messenger.Send(new TimingStateChangedMessage(state));
     }
 
-    internal void Size(double width, double height)
+    /// <summary>
+    /// Every text the timing display can show, so one font size can fit them all
+    /// and the text keeps its size from split to split.
+    /// </summary>
+    internal IReadOnlyList<string> SizingSamples => TextFitHelper.TimingSamples(AppResources.Start, AppResources.Split);
+
+    /// <summary>
+    /// Sizes the text to fill the area, given the size of the largest sample text at a reference font size.
+    /// </summary>
+    internal void FitText(double width, double height, Size textSize, double referenceFontSize)
     {
-        var FontScaleFactor = width / NominalWidth;
+        double fontsize = TextFitHelper.FontSize(textSize.Width, textSize.Height, referenceFontSize, width, height);
 
-        var newfontsize = NominalFontSize * FontScaleFactor;
-
-        if (DeviceInfo.Platform == DevicePlatform.iOS && DeviceDisplay.Current.MainDisplayInfo.Orientation == DisplayOrientation.Landscape)
+        if (fontsize <= 0)
         {
-            newfontsize = newfontsize * 0.9;
+            // Not measured yet: a rough estimate from the width until it is.
+            fontsize = TextFitHelper.FontSize(EstimatedTextWidth, EstimatedTextHeight, EstimatedFontSize, width, height);
         }
 
-        TextSize = newfontsize;
+        if (fontsize > 0)
+        {
+            TextSize = fontsize;
+        }
     }
 
     [RelayCommand]
