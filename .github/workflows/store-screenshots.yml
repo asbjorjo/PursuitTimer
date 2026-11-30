@@ -1,18 +1,25 @@
 name: Store Screenshots
 
 # Takes the Play Store screenshots on emulators, in Norwegian and English, and
-# uploads them as the store-screenshots artifact. Started by hand only. Builds a
-# Debug APK: no signing, no secrets, and nothing is uploaded to any store.
+# uploads them as the store-screenshots artifact. Started by hand, and on pull
+# requests that change the screenshots themselves. Builds a Debug APK: no
+# signing, no secrets, and nothing is uploaded to any store.
 # The folders follow fastlane's layout: play/<locale>/images/<device>Screenshots.
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [ master ]
+    paths:
+      - .github/workflows/store-screenshots.yml
+      - PursuitTimer.UITests/StoreScreenshots.cs
+      - PursuitTimer.UITests/ScreenshotSessions.cs
 
 permissions:
   contents: read
 
 concurrency:
-  group: store-screenshots-${{ github.ref }}
+  group: store-screenshots-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
