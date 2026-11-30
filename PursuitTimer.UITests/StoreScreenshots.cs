@@ -31,7 +31,7 @@ public class StoreScreenshots(AppFixture fixture) : AppTest(fixture)
             Turn(ScreenOrientation.Portrait);
 
             // The target in Settings, typed as a person would, so Settings shows it too.
-            Tab(strings["Setup"]);
+            Open(strings["Setup"], "TargetEntry");
             SetEntry("TargetEntry", "16.00");
             SetEntry("ToleranceUnderEntry", "0.20");
             SetEntry("ToleranceOverEntry", "0.30");
@@ -51,16 +51,14 @@ public class StoreScreenshots(AppFixture fixture) : AppTest(fixture)
             Save("02-timing-too-slow");
 
             Turn(ScreenOrientation.Portrait);
-            Tab(strings["Summary"]);
-            Find("SummaryTotal");
+            Open(strings["Summary"], "SummaryTotal");
             Save("03-summary");
 
-            Tab(strings["History"]);
+            Open(strings["History"], "HistoryList");
             if (!WaitFor(() => FindAll("HistoryRow").Count >= 3, Timeout)) Fail("History did not list the sessions");
             Save("04-history");
 
-            Tab(strings["Setup"]);
-            Find("TargetEntry");
+            Open(strings["Setup"], "TargetEntry");
             HideKeyboard();
             Save("05-settings");
             Find("CancelButton").Click();
@@ -69,6 +67,21 @@ public class StoreScreenshots(AppFixture fixture) : AppTest(fixture)
         {
             StatusBar.Exit();
         }
+    }
+
+    /// <summary>
+    /// Taps a tab until the page shows the element with the given AutomationId. A
+    /// single tap right after another page opened is sometimes lost.
+    /// </summary>
+    private void Open(string tab, string automationId)
+    {
+        for (int attempt = 0; attempt < 3; attempt++)
+        {
+            Tab(tab);
+            if (WaitFor(() => Exists(automationId), TimeSpan.FromSeconds(5))) return;
+        }
+
+        Fail($"Tab {tab} did not show {automationId}");
     }
 
     /// <summary>
