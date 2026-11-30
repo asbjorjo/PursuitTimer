@@ -56,7 +56,7 @@ public class StoreScreenshots(AppFixture fixture) : AppTest(fixture)
             Save("03-summary");
 
             Tab(strings["History"]);
-            Assert.True(WaitFor(() => FindAll("HistoryRow").Count >= 3, Timeout), "History did not list the sessions");
+            if (!WaitFor(() => FindAll("HistoryRow").Count >= 3, Timeout)) Fail("History did not list the sessions");
             Save("04-history");
 
             Tab(strings["Setup"]);
@@ -79,9 +79,23 @@ public class StoreScreenshots(AppFixture fixture) : AppTest(fixture)
     {
         App.TerminateApp(AppFixture.Package);
 
+        // Appium can write straight into files/, but a folder it makes there is not
+        // writable for it. So history files go into files/ and the app's own user
+        // moves them into the sessions folder.
+        List<string> names = [];
         foreach (TimingSession session in history)
         {
-            Push($"files/sessions/{SessionHistoryStore.IdFor(session)}.json", session);
+            string name = SessionHistoryStore.IdFor(session) + ".json";
+            Push("files/" + name, session);
+            names.Add(name);
+        }
+        if (names.Count > 0)
+        {
+            StatusBar.Adb("shell", "run-as", AppFixture.Package, "mkdir", "-p", "files/sessions");
+            foreach (string name in names)
+            {
+                StatusBar.Adb("shell", "run-as", AppFixture.Package, "mv", "-f", "files/" + name, "files/sessions/" + name);
+            }
         }
         Push("files/timingsession.json", live);
 
@@ -113,15 +127,35 @@ public class StoreScreenshots(AppFixture fixture) : AppTest(fixture)
     /// </summary>
     private void Turn(ScreenOrientation orientation)
     {
-        if (App.Orientation != orientation) App.Orientation = orientation;
-
         bool landscape = orientation == ScreenOrientation.Landscape;
-        bool turned = WaitFor(() =>
+        bool Turned()
         {
             System.Drawing.Size size = App.Manage().Window.Size;
             return size.Width > size.Height == landscape;
-        }, Timeout);
-        if (!turned) Fail($"The screen did not turn to {orientation}");
+        }
+
+        if (Turned()) return;
+
+        try
+        {
+            App.Orientation = orientation;
+        }
+        catch (WebDriverException)
+        {
+            // Tried below through adb.
+        }
+        if (WaitFor(Turned, TimeSpan.FromSeconds(3))) return;
+
+        // Appium's portrait is the device's natural rotation, which is landscape on
+        // a tablet such as the Pixel Tablet. Try the other rotations through adb.
+        StatusBar.Adb("shell", "settings", "put", "system", "accelerometer_rotation", "0");
+        foreach (string rotation in new[] { "1", "3", "0", "2" })
+        {
+            StatusBar.Adb("shell", "settings", "put", "system", "user_rotation", rotation);
+            if (WaitFor(Turned, TimeSpan.FromSeconds(3))) return;
+        }
+
+        Fail($"The screen did not turn to {orientation}");
     }
 
     private void Save(string name)
@@ -159,6 +193,7 @@ public class StoreScreenshots(AppFixture fixture) : AppTest(fixture)
     /// <summary>
     /// Android's demo mode: a fixed clock, full battery and signal, and no
     /// notification icons. Best effort; without adb the real status bar shows.
+    /// Also runs the other adb commands the screenshots need.
     /// </summary>
     private static class StatusBar
     {
@@ -178,18 +213,20 @@ public class StoreScreenshots(AppFixture fixture) : AppTest(fixture)
         private static void Demo(string command, params string[] extras) =>
             Adb(["shell", "am", "broadcast", "-a", "com.android.systemui.demo", "-e", "command", command, .. extras]);
 
-        private static void Adb(params string[] args)
+        public static void Adb(params string[] args)
         {
             try
             {
                 ProcessStartInfo info = new("adb") { RedirectStandardOutput = true, RedirectStandardError = true };
                 foreach (string arg in args) info.ArgumentList.Add(arg);
                 using Process adb = Process.Start(info);
+                string error = adb.StandardError.ReadToEnd();
                 adb.WaitForExit(10_000);
+                if (adb.ExitCode != 0) Console.WriteLine($"adb {string.Join(' ', args)} failed: {error}");
             }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
             {
-                Console.WriteLine($"Could not run adb for the status bar: {ex.Message}");
+                Console.WriteLine($"Could not run adb: {ex.Message}");
             }
         }
     }
