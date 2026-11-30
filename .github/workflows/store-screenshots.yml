@@ -168,19 +168,10 @@ jobs:
   ios:
     # The same Mac runner CI Build uses for iOS.
     runs-on: xcode-27
-    name: iOS ${{ matrix.name }}
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # The sizes the App Store asks for; it scales them down for smaller devices.
-          - name: iPhone 6.9-inch
-            simulator: 'iPhone [0-9]+ Pro Max'
-            prefix: iPhone
-          - name: iPad 13-inch
-            simulator: 'iPad Pro 13-inch.*'
-            prefix: iPad
+    # One job for both devices, one after the other: a second job waiting for
+    # the runner is cancelled after 15 minutes.
+    name: iOS
+    timeout-minutes: 120
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -222,56 +213,63 @@ jobs:
         run: |
           npm install -g appium
           appium driver install xcuitest
-          nohup appium --log appium.log > /dev/null 2>&1 &
+          # Long keep-alive, so a slow session start is not cut off.
+          nohup appium --log appium.log --keep-alive-timeout 1800 > /dev/null 2>&1 &
 
-      # The newest simulator whose name matches, on the newest iOS runtime.
-      # Its status bar shows 9:41, full signal and a full battery.
-      - name: Boot simulator
+      # Builds WebDriverAgent once up front, instead of inside the first session.
+      - name: Build WebDriverAgent
+        run: appium driver run xcuitest build-wda
+
+      # Per device: the newest simulator whose name matches, on the newest iOS
+      # runtime, with 9:41, full signal and a full battery in its status bar. Then
+      # one run per locale, each on a fresh install of the app. These are the sizes
+      # the App Store asks for; it scales them down for smaller devices.
+      - name: Take screenshots on simulators
         env:
-          SIMULATOR: ${{ matrix.simulator }}
+          PURSUITTIMER_PLATFORM: ios
+          PURSUITTIMER_UITESTS_REQUIRED: '1'
+          PURSUITTIMER_UITEST_ARTIFACTS: ${{ github.workspace }}/TestResults/screens
+          SHOTS: ${{ github.workspace }}/store-screenshots/appstore
         run: |
-          udid=$(xcrun simctl list devices available -j | python3 -c '
+          shoot() {
+            local prefix="$1" pattern="$2"
+            local udid
+            udid=$(xcrun simctl list devices available -j | python3 -c '
           import json, re, sys
           devices = json.load(sys.stdin)["devices"]
           found = [(runtime, d["name"], d["udid"]) for runtime, ds in devices.items() if "iOS" in runtime
                    for d in ds if re.fullmatch(sys.argv[1], d["name"])]
           found.sort()
           print(found[-1][2] if found else "")
-          ' "$SIMULATOR")
-          test -n "$udid"
-          xcrun simctl list devices | grep "$udid"
-          xcrun simctl boot "$udid"
-          xcrun simctl bootstatus "$udid" -b
-          xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
-          echo "PURSUITTIMER_IOS_UDID=$udid" >> "$GITHUB_ENV"
-
-      # One run per locale, each on a fresh install of the app.
-      - name: Take screenshots on simulator
-        env:
-          PURSUITTIMER_PLATFORM: ios
-          PURSUITTIMER_UITESTS_REQUIRED: '1'
-          PURSUITTIMER_UITEST_ARTIFACTS: ${{ github.workspace }}/TestResults/screens
-          PURSUITTIMER_SCREENSHOT_PREFIX: ${{ matrix.prefix }}-
-          SHOTS: ${{ github.workspace }}/store-screenshots/appstore
-        run: |
-          for pair in nb-NO:no en-US:en-US; do
-            xcrun simctl uninstall "$PURSUITTIMER_IOS_UDID" me.veloti.pursuittimer || true
-            PURSUITTIMER_UITEST_LOCALE="${pair%%:*}" PURSUITTIMER_SCREENSHOTS="$SHOTS/${pair##*:}" \
-              dotnet test --project PursuitTimer.UITests --no-build --filter-class PursuitTimer.UITests.StoreScreenshots \
-              --report-xunit-trx --results-directory TestResults
-          done
+          ' "$pattern")
+            test -n "$udid"
+            xcrun simctl list devices | grep "$udid"
+            xcrun simctl boot "$udid" || true
+            xcrun simctl bootstatus "$udid" -b
+            xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+            for pair in nb-NO:no en-US:en-US; do
+              xcrun simctl uninstall "$udid" me.veloti.pursuittimer || true
+              PURSUITTIMER_IOS_UDID="$udid" PURSUITTIMER_SCREENSHOT_PREFIX="$prefix-" \
+              PURSUITTIMER_UITEST_LOCALE="${pair%%:*}" PURSUITTIMER_SCREENSHOTS="$SHOTS/${pair##*:}" \
+                dotnet test --project PursuitTimer.UITests --no-build --filter-class PursuitTimer.UITests.StoreScreenshots \
+                --report-xunit-trx --results-directory TestResults
+            done
+            xcrun simctl shutdown "$udid"
+          }
+          shoot iPhone 'iPhone [0-9]+ Pro Max'
+          shoot iPad 'iPad Pro 13-inch.*'
 
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
         with:
-          name: store-screenshots-appstore-${{ matrix.prefix }}
+          name: store-screenshots-appstore
           path: store-screenshots
 
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: screenshot-logs-${{ matrix.prefix }}
+          name: screenshot-logs-ios
           path: |
             TestResults
             appium.log
