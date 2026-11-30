@@ -38,11 +38,6 @@ public class StoreScreenshots(AppFixture fixture) : AppTest(fixture)
             Find("SaveButton").Click();
             Find("TimingText");
 
-            // History before any sessions are loaded. Temporary: narrows down why
-            // History did not open after the sessions were loaded.
-            Open(strings["History"], "HistoryEmpty");
-            Open(strings["Timing"], "TimingText");
-
             // A 4 km pursuit on a 250 m track, ten laps in, last lap on target.
             Load(ScreenshotSessions.History(), ScreenshotSessions.Live(lastLapOnTarget: true));
             Turn(ScreenOrientation.Landscape);
@@ -56,12 +51,18 @@ public class StoreScreenshots(AppFixture fixture) : AppTest(fixture)
             Save("02-timing-too-slow");
 
             Turn(ScreenOrientation.Portrait);
+            Open(strings["Summary"], "SummaryTotal");
+            Save("03-summary");
+
+            // History and Settings are disabled while a session runs. Resetting, by
+            // tapping the Timing tab again, files the ride into History.
+            Open(strings["Timing"], "TimingText");
+            Tab(strings["Reset"]);
+            WaitForTiming(strings["Start"]);
+
             Open(strings["History"], "HistoryRow");
             if (!WaitFor(() => FindAll("HistoryRow").Count >= 3, Timeout)) Fail("History did not list the sessions");
             Save("04-history");
-
-            Open(strings["Summary"], "SummaryTotal");
-            Save("03-summary");
 
             Open(strings["Setup"], "TargetEntry");
             HideKeyboard();
