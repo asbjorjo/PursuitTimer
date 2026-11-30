@@ -51,9 +51,16 @@ Settings. `PURSUITTIMER_UITEST_LOCALE` sets the device language, such as
 `nb-NO` or `en-US` (the default).
 
 On GitHub, start the **Store Screenshots** workflow by hand. It runs on a phone,
-a 7" tablet and a 10" tablet emulator in Norwegian and English, and uploads one
-`store-screenshots` artifact laid out as fastlane expects
-(`play/<locale>/images/<device>Screenshots`). Nothing is uploaded to the store.
+a 7" tablet and a 10" tablet emulator, and on a 6.9" iPhone and a 13" iPad
+simulator, in Norwegian and English. It uploads one `store-screenshots`
+artifact laid out as fastlane expects (`play/<locale>/images/<device>Screenshots`
+and `appstore/<locale>/<device>-*.png`). Nothing is uploaded to either store.
+
+On iOS only the store screenshots run, not the tests. Set
+`PURSUITTIMER_PLATFORM=ios`, `PURSUITTIMER_APP` to a Debug `.app` built for the
+simulator (`dotnet build PursuitTimer -c Debug -f net11.0-ios -r iossimulator-arm64`)
+and `PURSUITTIMER_IOS_UDID` to a booted simulator, with Appium's `xcuitest`
+driver installed.
 
 Locally, with Appium and an emulator running as above:
 

@@ -15,7 +15,12 @@ namespace PursuitTimer.UITests;
 /// </summary>
 public class StoreScreenshots(AppFixture fixture) : AppTest(fixture)
 {
+    protected override bool RunsOnIOS => true;
+
     private static readonly string Folder = Environment.GetEnvironmentVariable("PURSUITTIMER_SCREENSHOTS");
+
+    // Put before each file name, such as iPhone-, where devices share a folder.
+    private static readonly string Prefix = Environment.GetEnvironmentVariable("PURSUITTIMER_SCREENSHOT_PREFIX") ?? "";
 
     [Fact]
     public void TakeStoreScreenshots()
@@ -98,6 +103,25 @@ public class StoreScreenshots(AppFixture fixture) : AppTest(fixture)
     {
         App.TerminateApp(AppFixture.Package);
 
+        if (IsIOS)
+        {
+            // The app's data folder is Library in its container on iOS.
+            foreach (TimingSession session in history)
+            {
+                Push($"@{AppFixture.Package}:data/Library/sessions/{SessionHistoryStore.IdFor(session)}.json", session);
+            }
+            Push($"@{AppFixture.Package}:data/Library/timingsession.json", live);
+
+            // Launched with the language arguments again, which a plain activate drops.
+            App.ExecuteScript("mobile: launchApp", new Dictionary<string, object>
+            {
+                ["bundleId"] = AppFixture.Package,
+                ["arguments"] = AppFixture.IOSLaunchArguments,
+            });
+            Find("TimingText");
+            return;
+        }
+
         // Appium can write straight into files/, but a folder it makes there is not
         // writable for it. So history files go into files/ and the app's own user
         // moves them into the sessions folder.
@@ -105,7 +129,7 @@ public class StoreScreenshots(AppFixture fixture) : AppTest(fixture)
         foreach (TimingSession session in history)
         {
             string name = SessionHistoryStore.IdFor(session) + ".json";
-            Push("files/" + name, session);
+            Push($"@{AppFixture.Package}/files/{name}", session);
             names.Add(name);
         }
         if (names.Count > 0)
@@ -116,22 +140,22 @@ public class StoreScreenshots(AppFixture fixture) : AppTest(fixture)
                 StatusBar.Adb("shell", "run-as", AppFixture.Package, "mv", "-f", "files/" + name, "files/sessions/" + name);
             }
         }
-        Push("files/timingsession.json", live);
+        Push($"@{AppFixture.Package}/files/timingsession.json", live);
 
         App.ActivateApp(AppFixture.Package);
         Find("TimingText");
     }
 
     /// <summary>
-    /// A file in the app's private folder. Appium reaches it with run-as, which a
-    /// debug build allows.
+    /// A file in the app's private folder. On Android Appium reaches it with run-as,
+    /// which a debug build allows; on the iOS simulator it writes into the container.
     /// </summary>
-    private void Push(string path, TimingSession session)
+    private void Push(string remotePath, TimingSession session)
     {
         byte[] json = JsonSerializer.SerializeToUtf8Bytes(session);
         App.ExecuteScript("mobile: pushFile", new Dictionary<string, object>
         {
-            ["remotePath"] = $"@{AppFixture.Package}/{path}",
+            ["remotePath"] = remotePath,
             ["payload"] = Convert.ToBase64String(json),
         });
     }
@@ -163,7 +187,8 @@ public class StoreScreenshots(AppFixture fixture) : AppTest(fixture)
         {
             // Tried below through adb.
         }
-        if (WaitFor(Turned, TimeSpan.FromSeconds(3))) return;
+        if (WaitFor(Turned, TimeSpan.FromSeconds(IsIOS ? 10 : 3))) return;
+        if (IsIOS) Fail($"The screen did not turn to {orientation}");
 
         // Appium's portrait is the device's natural rotation, which is landscape on
         // a tablet such as the Pixel Tablet. Try the other rotations through adb.
@@ -181,7 +206,7 @@ public class StoreScreenshots(AppFixture fixture) : AppTest(fixture)
     {
         // Let the page settle: layout, text fitting and the tab change animation.
         Thread.Sleep(1500);
-        File.WriteAllBytes(Path.Combine(Folder, name + ".png"), App.GetScreenshot().AsByteArray);
+        File.WriteAllBytes(Path.Combine(Folder, Prefix + name + ".png"), App.GetScreenshot().AsByteArray);
     }
 
     /// <summary>
@@ -218,6 +243,9 @@ public class StoreScreenshots(AppFixture fixture) : AppTest(fixture)
     {
         public static void Enter()
         {
+            // On iOS the workflow sets the simulator's status bar with simctl.
+            if (AppFixture.IsIOS) return;
+
             Adb("shell", "settings", "put", "global", "sysui_demo_allowed", "1");
             Demo("enter");
             Demo("clock", "-e", "hhmm", "0941");
@@ -227,7 +255,10 @@ public class StoreScreenshots(AppFixture fixture) : AppTest(fixture)
             Demo("notifications", "-e", "visible", "false");
         }
 
-        public static void Exit() => Demo("exit");
+        public static void Exit()
+        {
+            if (!AppFixture.IsIOS) Demo("exit");
+        }
 
         private static void Demo(string command, params string[] extras) =>
             Adb(["shell", "am", "broadcast", "-a", "com.android.systemui.demo", "-e", "command", command, .. extras]);

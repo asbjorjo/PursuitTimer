@@ -94,7 +94,7 @@ public class TextFitTests(AppFixture fixture) : AppTest(fixture)
 
         try
         {
-            foreach (object value in App.GetSystemBars().Values)
+            foreach (object value in Android.GetSystemBars().Values)
             {
                 if (value is not IDictionary<string, object> bar) continue;
                 if (bar.TryGetValue("visible", out object visible) && visible is bool shown && !shown) continue;
