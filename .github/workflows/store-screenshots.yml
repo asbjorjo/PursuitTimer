@@ -224,8 +224,7 @@ jobs:
         timeout-minutes: 20
         run: appium driver run xcuitest build-wda || echo "build-wda exited with $?"
 
-      # Per device: the newest simulator whose name matches, on the newest iOS
-      # runtime, with 9:41, full signal and a full battery in its status bar. Then
+      # Per device: 9:41, full signal and a full battery in the status bar. Then
       # one run per locale, each on a fresh install of the app. These are the sizes
       # the App Store asks for; it scales them down for smaller devices.
       # Bounded, so a hang still leaves time to upload the logs.
@@ -240,21 +239,28 @@ jobs:
           # Appium's log, live, so a run that never finishes still shows where it stopped.
           tail -n 0 -F appium.log | grep -v -E '^\s*$' &
           step() { echo "::notice::$(date -u +%H:%M:%S) $*"; }
-          shoot() {
-            local prefix="$1" pattern="$2"
-            local udid
-            udid=$(xcrun simctl list devices available -j | python3 -c '
+          # The newest simulator whose name matches, on the newest iOS runtime.
+          find_udid() {
+            xcrun simctl list devices available -j | python3 -c '
           import json, re, sys
           devices = json.load(sys.stdin)["devices"]
           found = [(runtime, d["name"], d["udid"]) for runtime, ds in devices.items() if "iOS" in runtime
                    for d in ds if re.fullmatch(sys.argv[1], d["name"])]
           found.sort()
           print(found[-1][2] if found else "")
-          ' "$pattern")
-            test -n "$udid"
-            step "$prefix: booting $udid"
-            xcrun simctl list devices | grep "$udid"
-            xcrun simctl boot "$udid" || true
+          ' "$1"
+          }
+          iphone=$(find_udid 'iPhone [0-9]+ Pro Max'); test -n "$iphone"
+          ipad=$(find_udid 'iPad Pro 13-inch.*'); test -n "$ipad"
+          xcrun simctl list devices | grep -E "$iphone|$ipad"
+          # Booting takes minutes, so both start now and the iPad boots while the
+          # iPhone takes its screenshots.
+          step "booting both simulators"
+          xcrun simctl boot "$iphone" || true
+          (xcrun simctl boot "$ipad" || true) &
+          ipad_boot=$!
+          shoot() {
+            local prefix="$1" udid="$2"
             xcrun simctl bootstatus "$udid" -b
             xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
             for pair in nb-NO:no en-US:en-US; do
@@ -267,13 +273,18 @@ jobs:
             done
             xcrun simctl shutdown "$udid"
           }
-          shoot iPhone 'iPhone [0-9]+ Pro Max'
-          shoot iPad 'iPad Pro 13-inch.*'
+          shoot iPhone "$iphone"
+          step "iPad: waiting for boot"
+          wait "$ipad_boot"
+          shoot iPad "$ipad"
 
+      # Also after a failure, so the devices that finished are kept.
       - name: Upload screenshots
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: store-screenshots-appstore
+          if-no-files-found: ignore
           path: store-screenshots
 
       - name: Upload logs
