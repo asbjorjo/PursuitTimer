@@ -217,8 +217,11 @@ jobs:
           nohup appium --log appium.log --keep-alive-timeout 1800 > /dev/null 2>&1 &
 
       # Builds WebDriverAgent once up front, instead of inside the first session.
+      # The script can exit 13 (an unsettled await) after the build succeeded, so
+      # its exit code is ignored; if the build really failed, the session start
+      # builds it again or the screenshot step fails.
       - name: Build WebDriverAgent
-        run: appium driver run xcuitest build-wda
+        run: appium driver run xcuitest build-wda || echo "build-wda exited with $?"
 
       # Per device: the newest simulator whose name matches, on the newest iOS
       # runtime, with 9:41, full signal and a full battery in its status bar. Then
