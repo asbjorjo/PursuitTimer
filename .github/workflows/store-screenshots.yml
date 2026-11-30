@@ -9,8 +9,8 @@ name: Store Screenshots
 
 on:
   workflow_dispatch:
+  # Any base branch, so a pull request stacked on another one runs it too.
   pull_request:
-    branches: [ master ]
     paths:
       - .github/workflows/store-screenshots.yml
       - PursuitTimer.UITests/StoreScreenshots.cs
