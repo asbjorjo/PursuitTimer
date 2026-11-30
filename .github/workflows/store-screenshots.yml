@@ -221,19 +221,25 @@ jobs:
       # its exit code is ignored; if the build really failed, the session start
       # builds it again or the screenshot step fails.
       - name: Build WebDriverAgent
+        timeout-minutes: 20
         run: appium driver run xcuitest build-wda || echo "build-wda exited with $?"
 
       # Per device: the newest simulator whose name matches, on the newest iOS
       # runtime, with 9:41, full signal and a full battery in its status bar. Then
       # one run per locale, each on a fresh install of the app. These are the sizes
       # the App Store asks for; it scales them down for smaller devices.
+      # Bounded, so a hang still leaves time to upload the logs.
       - name: Take screenshots on simulators
+        timeout-minutes: 60
         env:
           PURSUITTIMER_PLATFORM: ios
           PURSUITTIMER_UITESTS_REQUIRED: '1'
           PURSUITTIMER_UITEST_ARTIFACTS: ${{ github.workspace }}/TestResults/screens
           SHOTS: ${{ github.workspace }}/store-screenshots/appstore
         run: |
+          # Appium's log, live, so a run that never finishes still shows where it stopped.
+          tail -n 0 -F appium.log | grep -v -E '^\s*$' &
+          step() { echo "::notice::$(date -u +%H:%M:%S) $*"; }
           shoot() {
             local prefix="$1" pattern="$2"
             local udid
@@ -246,16 +252,18 @@ jobs:
           print(found[-1][2] if found else "")
           ' "$pattern")
             test -n "$udid"
+            step "$prefix: booting $udid"
             xcrun simctl list devices | grep "$udid"
             xcrun simctl boot "$udid" || true
             xcrun simctl bootstatus "$udid" -b
             xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
             for pair in nb-NO:no en-US:en-US; do
+              step "$prefix: ${pair%%:*}"
               xcrun simctl uninstall "$udid" me.veloti.pursuittimer || true
               PURSUITTIMER_IOS_UDID="$udid" PURSUITTIMER_SCREENSHOT_PREFIX="$prefix-" \
               PURSUITTIMER_UITEST_LOCALE="${pair%%:*}" PURSUITTIMER_SCREENSHOTS="$SHOTS/${pair##*:}" \
                 dotnet test --project PursuitTimer.UITests --no-build --filter-class PursuitTimer.UITests.StoreScreenshots \
-                --report-xunit-trx --results-directory TestResults
+                --report-xunit-trx --results-directory TestResults --timeout 20m
             done
             xcrun simctl shutdown "$udid"
           }
