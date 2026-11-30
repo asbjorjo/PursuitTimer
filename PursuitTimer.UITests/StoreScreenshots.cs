@@ -35,13 +35,27 @@ public class StoreScreenshots(AppFixture fixture) : AppTest(fixture)
             GoIdle();
             Turn(ScreenOrientation.Portrait);
 
-            // The target in Settings, typed as a person would, so Settings shows it too.
-            Open(strings["Setup"], "TargetEntry");
-            SetEntry("TargetEntry", "16.00");
-            SetEntry("ToleranceUnderEntry", "0.20");
-            SetEntry("ToleranceOverEntry", "0.30");
-            Find("SaveButton").Click();
-            Find("TimingText");
+            // The target, so Settings shows it too.
+            if (IsIOS)
+            {
+                // XCUITest types through the keyboard, and the Norwegian number pad has
+                // no full stop, so the settings are written straight into the app's
+                // preferences. The app reads them when Load starts it again.
+                App.TerminateApp(AppFixture.Package);
+                WriteIOSPreference("TimingTarget", 16.00);
+                WriteIOSPreference("TimingToleranceUnder", 0.20);
+                WriteIOSPreference("TimingToleranceOver", 0.30);
+            }
+            else
+            {
+                // Typed as a person would.
+                Open(strings["Setup"], "TargetEntry");
+                SetEntry("TargetEntry", "16.00");
+                SetEntry("ToleranceUnderEntry", "0.20");
+                SetEntry("ToleranceOverEntry", "0.30");
+                Find("SaveButton").Click();
+                Find("TimingText");
+            }
 
             // A 4 km pursuit on a 250 m track, ten laps in, last lap on target.
             Load(ScreenshotSessions.History(), ScreenshotSessions.Live(lastLapOnTarget: true));
@@ -158,6 +172,26 @@ public class StoreScreenshots(AppFixture fixture) : AppTest(fixture)
             ["remotePath"] = remotePath,
             ["payload"] = Convert.ToBase64String(json),
         });
+    }
+
+    /// <summary>
+    /// Writes a number into the app's preferences on the simulator, where MAUI keeps
+    /// them in the standard user defaults under the same key.
+    /// </summary>
+    private void WriteIOSPreference(string key, double value)
+    {
+        string udid = Environment.GetEnvironmentVariable("PURSUITTIMER_IOS_UDID");
+        ProcessStartInfo info = new("xcrun") { RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (string arg in new[] { "simctl", "spawn", udid, "defaults", "write", AppFixture.Package, key, "-float",
+                     value.ToString(System.Globalization.CultureInfo.InvariantCulture) })
+        {
+            info.ArgumentList.Add(arg);
+        }
+
+        using Process xcrun = Process.Start(info);
+        string error = xcrun.StandardError.ReadToEnd();
+        xcrun.WaitForExit(30_000);
+        if (xcrun.ExitCode != 0) Fail($"Could not write the preference {key}: {error}");
     }
 
     private void WaitForTiming(string text)
