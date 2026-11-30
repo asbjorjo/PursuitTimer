@@ -229,7 +229,7 @@ jobs:
       # the App Store asks for; it scales them down for smaller devices.
       # Bounded, so a hang still leaves time to upload the logs.
       - name: Take screenshots on simulators
-        timeout-minutes: 60
+        timeout-minutes: 80
         env:
           PURSUITTIMER_PLATFORM: ios
           PURSUITTIMER_UITESTS_REQUIRED: '1'
@@ -253,14 +253,12 @@ jobs:
           iphone=$(find_udid 'iPhone [0-9]+ Pro Max'); test -n "$iphone"
           ipad=$(find_udid 'iPad Pro 13-inch.*'); test -n "$ipad"
           xcrun simctl list devices | grep -E "$iphone|$ipad"
-          # Booting takes minutes, so both start now and the iPad boots while the
-          # iPhone takes its screenshots.
-          step "booting both simulators"
-          xcrun simctl boot "$iphone" || true
-          (xcrun simctl boot "$ipad" || true) &
-          ipad_boot=$!
           shoot() {
             local prefix="$1" udid="$2"
+            # One simulator at a time: booting the second while the first runs
+            # starves the Mac, and WebDriverAgent never starts. A boot takes minutes.
+            step "$prefix: booting"
+            xcrun simctl boot "$udid" || true
             xcrun simctl bootstatus "$udid" -b
             xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
             for pair in nb-NO:no en-US:en-US; do
@@ -274,8 +272,6 @@ jobs:
             xcrun simctl shutdown "$udid"
           }
           shoot iPhone "$iphone"
-          step "iPad: waiting for boot"
-          wait "$ipad_boot"
           shoot iPad "$ipad"
 
       # Also after a failure, so the devices that finished are kept.
