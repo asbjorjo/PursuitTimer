@@ -166,7 +166,8 @@ jobs:
             logcat-*.txt
 
   ios:
-    runs-on: macos-latest
+    # The same Mac runner CI Build uses for iOS.
+    runs-on: xcode-27
     name: iOS ${{ matrix.name }}
     timeout-minutes: 90
     strategy:
@@ -199,11 +200,13 @@ jobs:
       - name: Install MAUI workloads
         run: dotnet workload install maui --ignore-failed-sources
 
-      # Debug for the simulator: no signing and no provisioning profile.
+      # Debug for the simulator: no signing and no provisioning profile. Built for
+      # the runner's own architecture, which the simulator runs on.
       - name: Build simulator app
         run: |
-          dotnet build PursuitTimer -c Debug -f net11.0-ios -r iossimulator-arm64
-          app=$(find PursuitTimer/bin/Debug/net11.0-ios/iossimulator-arm64 -maxdepth 1 -name '*.app' | head -n 1)
+          if [ "$(uname -m)" = arm64 ]; then rid=iossimulator-arm64; else rid=iossimulator-x64; fi
+          dotnet build PursuitTimer -c Debug -f net11.0-ios -r "$rid"
+          app=$(find "PursuitTimer/bin/Debug/net11.0-ios/$rid" -maxdepth 1 -name '*.app' | head -n 1)
           test -n "$app"
           echo "PURSUITTIMER_APP=$PWD/$app" >> "$GITHUB_ENV"
 
