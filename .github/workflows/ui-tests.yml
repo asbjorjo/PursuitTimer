@@ -1,10 +1,16 @@
 name: UI Tests
 
-# Android UI tests with Appium on an emulator. Started by hand only, because
-# emulator runs are slow. Builds a Debug APK: no signing, no secrets, and
+# Android UI tests with Appium on an emulator. Runs on pull requests to master
+# and can be started by hand. Builds a Debug APK: no signing, no secrets, and
 # nothing is published.
 
 on:
+  pull_request:
+    branches: [ master ]
+    paths-ignore:
+      - '**/*.md'
+      - '**/*.gitignore'
+      - '**/*.gitattributes'
   workflow_dispatch:
     inputs:
       api-level:
@@ -14,6 +20,11 @@ on:
 
 permissions:
   contents: read
+
+# A new push to a pull request cancels its older, still running emulator run.
+concurrency:
+  group: ui-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 env:
   DOTNET_NOLOGO: true
@@ -83,7 +94,8 @@ jobs:
           PURSUITTIMER_UITESTS_REQUIRED: '1'
           PURSUITTIMER_UITEST_ARTIFACTS: ${{ github.workspace }}/TestResults/screens
         with:
-          api-level: ${{ inputs.api-level }}
+          # Pull requests have no inputs, so they use the default.
+          api-level: ${{ inputs.api-level || '34' }}
           arch: x86_64
           target: google_apis
           profile: pixel_6
