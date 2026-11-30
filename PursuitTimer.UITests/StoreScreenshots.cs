@@ -38,6 +38,11 @@ public class StoreScreenshots(AppFixture fixture) : AppTest(fixture)
             Find("SaveButton").Click();
             Find("TimingText");
 
+            // History before any sessions are loaded. Temporary: narrows down why
+            // History did not open after the sessions were loaded.
+            Open(strings["History"], "HistoryEmpty");
+            Open(strings["Timing"], "TimingText");
+
             // A 4 km pursuit on a 250 m track, ten laps in, last lap on target.
             Load(ScreenshotSessions.History(), ScreenshotSessions.Live(lastLapOnTarget: true));
             Turn(ScreenOrientation.Landscape);
