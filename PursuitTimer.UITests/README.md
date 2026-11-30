@@ -40,3 +40,27 @@ in History.
 Without `PURSUITTIMER_APK` or a running Appium server the tests are skipped.
 Set `PURSUITTIMER_UITESTS_REQUIRED=1` to make them fail instead, as the
 workflow does. `APPIUM_URL` points at a server other than `http://127.0.0.1:4723`.
+
+## Store screenshots
+
+`StoreScreenshots` is not a test: it takes the Play Store screenshots. It is
+skipped unless `PURSUITTIMER_SCREENSHOTS` names a folder to save them in. It
+loads believable pursuit sessions (250 m and 200 m tracks) into the app's files,
+then saves Timing (landscape, on target and too slow), Summary, History and
+Settings. `PURSUITTIMER_UITEST_LOCALE` sets the device language, such as
+`nb-NO` or `en-US` (the default).
+
+On GitHub, start the **Store Screenshots** workflow by hand. It runs on a phone,
+a 7" tablet and a 10" tablet emulator in Norwegian and English, and uploads one
+`store-screenshots` artifact laid out as fastlane expects
+(`play/<locale>/images/<device>Screenshots`). Nothing is uploaded to the store.
+
+Locally, with Appium and an emulator running as above:
+
+```
+PURSUITTIMER_APK=PursuitTimer/bin/Debug/net11.0-android/me.veloti.pursuittimer-Signed.apk \
+PURSUITTIMER_UITEST_LOCALE=nb-NO PURSUITTIMER_SCREENSHOTS=$PWD/screenshots \
+dotnet test --project PursuitTimer.UITests --filter-class PursuitTimer.UITests.StoreScreenshots
+```
+
+`adb` on the path puts the status bar in demo mode (09:41, full battery).

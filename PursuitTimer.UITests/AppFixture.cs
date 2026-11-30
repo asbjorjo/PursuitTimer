@@ -16,6 +16,13 @@ public sealed class AppFixture : IDisposable
 {
     public const string Package = "me.veloti.pursuittimer";
 
+    /// <summary>
+    /// The device locale for the run, from PURSUITTIMER_UITEST_LOCALE, en-US by default.
+    /// The tests themselves expect English; the store screenshots run in each locale.
+    /// </summary>
+    public static string Locale { get; } =
+        Environment.GetEnvironmentVariable("PURSUITTIMER_UITEST_LOCALE") is { Length: > 0 } locale ? locale : "en-US";
+
     public AndroidDriver Driver { get; }
 
     public string SkipReason { get; }
@@ -47,9 +54,10 @@ public sealed class AppFixture : IDisposable
                 PlatformName = "Android",
                 App = apkPath,
             };
-            // English strings, whatever the device language is.
-            options.AddAdditionalAppiumOption("language", "en");
-            options.AddAdditionalAppiumOption("locale", "US");
+            // English strings, whatever the device language is, unless
+            // PURSUITTIMER_UITEST_LOCALE names another, such as nb-NO.
+            options.AddAdditionalAppiumOption("language", Locale.Split('-')[0]);
+            options.AddAdditionalAppiumOption("locale", Locale.Split('-')[^1]);
             options.AddAdditionalAppiumOption("autoGrantPermissions", true);
             options.AddAdditionalAppiumOption("newCommandTimeout", 300);
 
