@@ -91,6 +91,8 @@ public class HistoryTests(AppFixture fixture) : AppTest(fixture)
             // so measure the slide by its right edge.
             int Right() { AppiumElement label = RowLabel(1); return label.Location.X + label.Size.Width; }
             int restRight = Right();
+            AppiumElement restRow = FindAll("HistoryRow")[1];
+            int rowRight = restRow.Location.X + restRow.Size.Width;
             SwipeLeft(FindAll("HistoryRow")[1], RowLabel(1));
 
             // Open means the row's content has moved left and come to rest.
@@ -114,12 +116,12 @@ public class HistoryTests(AppFixture fixture) : AppTest(fixture)
 
             // Aim at the middle of the uncovered strip, which may be narrower than
             // the Delete item's own bounds.
-            AppiumElement row = FindAll("HistoryRow")[1];
-            int rowRight = row.Location.X + row.Size.Width;
             int x = open ? rowRight - slid / 2 : delete.Location.X + delete.Size.Width / 2;
             int y = delete.Location.Y + delete.Size.Height / 2;
-            where += $" aimed at ({x},{y});";
             Thread.Sleep(500);
+            // Delete is drawn red, so the colour there shows whether it is really uncovered.
+            var color = Png.Read(App.GetScreenshot().AsByteArray).Pixel(x, y);
+            where += $" aimed at ({x},{y}) colour {color};";
 
             if (touch) TapAt(x, y);
             else App.ExecuteScript("mobile: clickGesture", new Dictionary<string, object> { ["x"] = x, ["y"] = y });

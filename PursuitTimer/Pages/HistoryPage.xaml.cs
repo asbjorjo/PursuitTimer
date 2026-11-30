@@ -24,6 +24,7 @@ public partial class HistoryPage : ContentPage
 
     private void OnDeleteInvoked(object sender, EventArgs e)
     {
+        System.Diagnostics.Debug.WriteLine("History delete: invoked");
         // A swipe item does not always get its row's binding context on Android,
         // so look up the tree for the session too.
         for (Element element = sender as Element; element is not null; element = element.Parent)
