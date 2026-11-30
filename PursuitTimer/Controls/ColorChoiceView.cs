@@ -52,6 +52,13 @@ public class ColorChoiceView : ContentView
         set => SetValue(TitleProperty, value);
     }
 
+    /// <summary>Whether the hue, saturation and brightness sliders are showing.</summary>
+    public bool CustomPanelVisible
+    {
+        get => _customPanel.IsVisible;
+        set => _customPanel.IsVisible = value;
+    }
+
     private readonly Label _title;
     private readonly List<(Border Swatch, Color Color)> _presetSwatches = [];
     private readonly Border _customSwatch;
@@ -66,7 +73,7 @@ public class ColorChoiceView : ContentView
 
     public ColorChoiceView()
     {
-        _title = new Label { FontSize = 24 };
+        _title = new Label { FontSize = 20, FontAttributes = FontAttributes.Bold, Margin = new Thickness(0, 0, 0, 6) };
 
         var swatches = new FlexLayout
         {
@@ -74,9 +81,11 @@ public class ColorChoiceView : ContentView
             JustifyContent = Microsoft.Maui.Layouts.FlexJustify.Start,
         };
 
-        foreach (Color color in Presets)
+        for (int i = 0; i < Presets.Count; i++)
         {
+            Color color = Presets[i];
             Border swatch = CreateSwatch(color);
+            swatch.AutomationId = $"ColorSwatch{i}";
             AddTap(swatch, () => SelectedColor = color);
             _presetSwatches.Add((swatch, color));
             swatches.Children.Add(swatch);
@@ -90,6 +99,7 @@ public class ColorChoiceView : ContentView
             VerticalTextAlignment = TextAlignment.Center,
         };
         _customSwatch = CreateSwatch(Colors.Transparent);
+        _customSwatch.AutomationId = "ColorSwatchCustom";
         _customSwatch.Content = _customLabel;
         AddTap(_customSwatch, () => _customPanel.IsVisible = !_customPanel.IsVisible);
         swatches.Children.Add(_customSwatch);
@@ -104,6 +114,7 @@ public class ColorChoiceView : ContentView
             Placeholder = "#RRGGBB",
             Keyboard = Keyboard.Plain,
             MaxLength = 7,
+            AutomationId = "ColorHexEntry",
         };
         _hex.Completed += (_, _) => ApplyHex();
         _hex.Unfocused += (_, _) => ApplyHex();

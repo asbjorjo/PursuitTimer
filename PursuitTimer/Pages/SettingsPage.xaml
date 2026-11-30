@@ -9,138 +9,302 @@
              x:DataType="pageModels:SettingsPageModel"
              Title="Settings"
              HideSoftInputOnTapped="True">
-    
+
     <ContentPage.BindingContext>
         <pageModels:SettingsPageModel/>
     </ContentPage.BindingContext>
 
     <ContentPage.Resources>
         <toolkit:InvertedBoolConverter x:Key="InvertedBool"/>
+
+        <!-- Section heading above each card, e.g. TARGET. -->
+        <Style x:Key="SectionHeader" TargetType="Label">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontAttributes" Value="Bold"/>
+            <Setter Property="CharacterSpacing" Value="1"/>
+            <Setter Property="TextTransform" Value="Uppercase"/>
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"/>
+            <Setter Property="Margin" Value="8,18,8,6"/>
+        </Style>
+
+        <!-- Grey caption under a card. -->
+        <Style x:Key="Hint" TargetType="Label">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}"/>
+            <Setter Property="Margin" Value="8,6,8,0"/>
+        </Style>
+
+        <Style x:Key="RowLabel" TargetType="Label">
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="VerticalTextAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="FieldLabel" TargetType="Label">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}"/>
+        </Style>
+
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="StrokeThickness" Value="0"/>
+            <Setter Property="StrokeShape" Value="RoundRectangle 14"/>
+            <Setter Property="Padding" Value="14,4"/>
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#F6F5FA, Dark={StaticResource Gray900}}"/>
+        </Style>
+
+        <!-- Box around a number entry. -->
+        <Style x:Key="Field" TargetType="Border">
+            <Setter Property="StrokeThickness" Value="1"/>
+            <Setter Property="StrokeShape" Value="RoundRectangle 8"/>
+            <Setter Property="Stroke" Value="{AppThemeBinding Light=#D6D3E0, Dark={StaticResource Gray600}}"/>
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource OffBlack}}"/>
+            <Setter Property="Padding" Value="10,0"/>
+        </Style>
+
+        <Style x:Key="NumberEntry" TargetType="Entry">
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="Keyboard" Value="Numeric"/>
+            <Setter Property="VerticalOptions" Value="Center"/>
+        </Style>
+
+        <Style x:Key="Divider" TargetType="BoxView">
+            <Setter Property="HeightRequest" Value="1"/>
+            <Setter Property="Color" Value="{AppThemeBinding Light=#E4E2EC, Dark={StaticResource Gray600}}"/>
+        </Style>
+
+        <!-- A colour chip: tapped to open the colour sheet for that result. -->
+        <Style x:Key="Chip" TargetType="Border">
+            <Setter Property="StrokeThickness" Value="1"/>
+            <Setter Property="Stroke" Value="#26000000"/>
+            <Setter Property="StrokeShape" Value="RoundRectangle 10"/>
+            <Setter Property="HeightRequest" Value="62"/>
+        </Style>
+
+        <Style x:Key="ChipLabel" TargetType="Label">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="HorizontalTextAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="ChipTime" TargetType="Label">
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="FontAttributes" Value="Bold"/>
+            <Setter Property="HorizontalTextAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="TextButton" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="Transparent"/>
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="HorizontalOptions" Value="Start"/>
+        </Style>
     </ContentPage.Resources>
 
-    <Grid
-        RowDefinitions="*,50">
+    <Grid RowDefinitions="*,Auto">
 
         <ScrollView Grid.Row="0">
-        <VerticalStackLayout>
+            <VerticalStackLayout Padding="8,0,8,12">
 
-        <FlexLayout JustifyContent="SpaceBetween"
-                    HeightRequest="50">
-            <Label 
-                Text="{x:Static strings:AppResources.Target}"
-                FontSize="24"/>
-            <Entry 
-                x:Name="TargetEntry"
-                AutomationId="TargetEntry"
-                FontSize="24"
-                Keyboard="Numeric" 
-                Text="{Binding Target, StringFormat='{0:F2}'}" />
-        </FlexLayout>
-        <FlexLayout JustifyContent="SpaceBetween"
-                    HeightRequest="50">
-            <Label 
-                Text="{x:Static strings:AppResources.ToleranceNegative}"
-                FontSize="24"/>
-            <Entry 
-                x:Name="ToleranceEntry"
-                AutomationId="ToleranceUnderEntry"
-                FontSize="24"
-                Keyboard="Numeric" 
-                Text="{Binding ToleranceUnder, StringFormat='{0:F2}'}" />
-        </FlexLayout>
-        <FlexLayout JustifyContent="SpaceBetween"
-                    HeightRequest="50">
-            <Label 
-                Text="{x:Static strings:AppResources.TolerancePositive}"
-                FontSize="24"/>
-            <Entry 
-                x:Name="TolerancePositiveEntry"
-                AutomationId="ToleranceOverEntry"
-                FontSize="24"
-                Keyboard="Numeric" 
-                Text="{Binding ToleranceOver, StringFormat='{0:F2}'}" />
-        </FlexLayout>
+                <!-- Target -->
+                <Label Style="{StaticResource SectionHeader}" Text="{x:Static strings:AppResources.SectionTarget}"/>
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout>
+                        <Grid ColumnDefinitions="*,Auto,Auto" MinimumHeightRequest="52">
+                            <Label Style="{StaticResource RowLabel}" Text="{x:Static strings:AppResources.TargetTime}"/>
+                            <Border Grid.Column="1" Style="{StaticResource Field}" VerticalOptions="Center">
+                                <Entry
+                                    x:Name="TargetEntry"
+                                    AutomationId="TargetEntry"
+                                    Style="{StaticResource NumberEntry}"
+                                    WidthRequest="80"
+                                    HorizontalTextAlignment="End"
+                                    Text="{Binding Target, StringFormat='{0:F2}'}"/>
+                            </Border>
+                            <Label Grid.Column="2" Style="{StaticResource FieldLabel}" Text="s"
+                                   VerticalTextAlignment="Center" Margin="6,0,0,0"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Padding="0,6,0,10">
+                            <VerticalStackLayout Spacing="4">
+                                <Label Style="{StaticResource FieldLabel}" Text="{x:Static strings:AppResources.ToleranceNegative}"/>
+                                <Border Style="{StaticResource Field}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <Label Style="{StaticResource RowLabel}" Text="−"/>
+                                        <Entry
+                                            Grid.Column="1"
+                                            x:Name="ToleranceEntry"
+                                            AutomationId="ToleranceUnderEntry"
+                                            Style="{StaticResource NumberEntry}"
+                                            HorizontalTextAlignment="Center"
+                                            Text="{Binding ToleranceUnder, StringFormat='{0:F2}'}"/>
+                                        <Label Grid.Column="2" Style="{StaticResource RowLabel}" Text="s"/>
+                                    </Grid>
+                                </Border>
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                <Label Style="{StaticResource FieldLabel}" Text="{x:Static strings:AppResources.TolerancePositive}"/>
+                                <Border Style="{StaticResource Field}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <Label Style="{StaticResource RowLabel}" Text="+"/>
+                                        <Entry
+                                            Grid.Column="1"
+                                            x:Name="TolerancePositiveEntry"
+                                            AutomationId="ToleranceOverEntry"
+                                            Style="{StaticResource NumberEntry}"
+                                            HorizontalTextAlignment="Center"
+                                            Text="{Binding ToleranceOver, StringFormat='{0:F2}'}"/>
+                                        <Label Grid.Column="2" Style="{StaticResource RowLabel}" Text="s"/>
+                                    </Grid>
+                                </Border>
+                            </VerticalStackLayout>
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+                <Label Style="{StaticResource Hint}" AutomationId="WithinRangeText" Text="{Binding WithinRangeText}"/>
 
-        <FlexLayout JustifyContent="SpaceBetween"
-                    HeightRequest="50">
-            <Label
-                FontSize="24"
-                Text="{x:Static strings:AppResources.MonochromeSetting}"
-            />
-            <Switch
-                x:Name="MonochromeSwitch"
-                AutomationId="MonochromeSwitch"
-                IsToggled="{Binding Monochrome}"
-            />
-        </FlexLayout>
+                <!-- Colours -->
+                <Label Style="{StaticResource SectionHeader}" Text="{x:Static strings:AppResources.SectionColors}"/>
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout>
+                        <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="52">
+                            <Label Style="{StaticResource RowLabel}" Text="{x:Static strings:AppResources.SplitColors}"/>
+                            <!-- On means split colours are shown, i.e. not monochrome. -->
+                            <Switch
+                                Grid.Column="1"
+                                x:Name="SplitColorsSwitch"
+                                AutomationId="SplitColorsSwitch"
+                                VerticalOptions="Center"
+                                IsToggled="{Binding Monochrome, Converter={StaticResource InvertedBool}}"/>
+                        </Grid>
+                        <VerticalStackLayout IsVisible="{Binding Monochrome, Converter={StaticResource InvertedBool}}">
+                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8" Padding="0,6,0,4">
+                                <Border Style="{StaticResource Chip}" AutomationId="ColorChipUnder" BackgroundColor="{Binding ColorBelow}">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding EditColorCommand}" CommandParameter="Below"/>
+                                    </Border.GestureRecognizers>
+                                    <VerticalStackLayout VerticalOptions="Center">
+                                        <Label Style="{StaticResource ChipLabel}" TextColor="{Binding TextColorBelow}" Text="{x:Static strings:AppResources.ChipUnder}"/>
+                                        <Label Style="{StaticResource ChipTime}" TextColor="{Binding TextColorBelow}" Text="{Binding SampleUnder}"/>
+                                    </VerticalStackLayout>
+                                </Border>
+                                <Border Grid.Column="1" Style="{StaticResource Chip}" AutomationId="ColorChipWithin" BackgroundColor="{Binding ColorWithin}">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding EditColorCommand}" CommandParameter="Within"/>
+                                    </Border.GestureRecognizers>
+                                    <VerticalStackLayout VerticalOptions="Center">
+                                        <Label Style="{StaticResource ChipLabel}" TextColor="{Binding TextColorWithin}" Text="{x:Static strings:AppResources.ChipWithin}"/>
+                                        <Label Style="{StaticResource ChipTime}" TextColor="{Binding TextColorWithin}" Text="{Binding SampleWithin}"/>
+                                    </VerticalStackLayout>
+                                </Border>
+                                <Border Grid.Column="2" Style="{StaticResource Chip}" AutomationId="ColorChipOver" BackgroundColor="{Binding ColorAbove}">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding EditColorCommand}" CommandParameter="Above"/>
+                                    </Border.GestureRecognizers>
+                                    <VerticalStackLayout VerticalOptions="Center">
+                                        <Label Style="{StaticResource ChipLabel}" TextColor="{Binding TextColorAbove}" Text="{x:Static strings:AppResources.ChipOver}"/>
+                                        <Label Style="{StaticResource ChipTime}" TextColor="{Binding TextColorAbove}" Text="{Binding SampleOver}"/>
+                                    </VerticalStackLayout>
+                                </Border>
+                            </Grid>
+                            <Label
+                                FontSize="13"
+                                TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}"
+                                Text="{Binding DuplicateColorWarning}"
+                                IsVisible="{Binding HasDuplicateColors}"/>
+                            <Button
+                                AutomationId="ResetColorsButton"
+                                Style="{StaticResource TextButton}"
+                                Text="{x:Static strings:AppResources.ResetColors}"
+                                Command="{Binding ResetColorsCommand}"/>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+                <Label
+                    Style="{StaticResource Hint}"
+                    Text="{x:Static strings:AppResources.TapColorHint}"
+                    IsVisible="{Binding Monochrome, Converter={StaticResource InvertedBool}}"/>
 
-        <FlexLayout JustifyContent="SpaceBetween"
-                    HeightRequest="50">
-            <Label
-                FontSize="24"
-                Text="{x:Static strings:AppResources.KeepHistory}"
-            />
-            <Picker
-                x:Name="RetentionPicker"
-                AutomationId="RetentionPicker"
-                FontSize="24"
-                ItemsSource="{Binding RetentionOptions}"
-                SelectedItem="{Binding SelectedRetention}"
-            />
-        </FlexLayout>
-        <Label
-            FontSize="14"
-            Text="{x:Static strings:AppResources.KeepHistoryHint}"
-        />
+                <!-- History -->
+                <Label Style="{StaticResource SectionHeader}" Text="{x:Static strings:AppResources.SectionHistory}"/>
+                <Border Style="{StaticResource Card}">
+                    <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="52">
+                        <Label Style="{StaticResource RowLabel}" Text="{x:Static strings:AppResources.KeepHistory}"/>
+                        <Picker
+                            Grid.Column="1"
+                            x:Name="RetentionPicker"
+                            AutomationId="RetentionPicker"
+                            FontSize="17"
+                            VerticalOptions="Center"
+                            HorizontalTextAlignment="End"
+                            TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                            ItemsSource="{Binding RetentionOptions}"
+                            SelectedItem="{Binding SelectedRetention}"/>
+                    </Grid>
+                </Border>
+                <Label Style="{StaticResource Hint}" Text="{x:Static strings:AppResources.KeepHistoryHint}"/>
 
-        <VerticalStackLayout
-            Margin="0,12,0,12"
-            IsEnabled="{Binding Monochrome, Converter={StaticResource InvertedBool}}">
-            <controls:ColorChoiceView
-                Title="{x:Static strings:AppResources.ColorAbove}"
-                SelectedColor="{Binding ColorAbove}"
-                IsEnabled="{Binding Monochrome, Converter={StaticResource InvertedBool}}"/>
-            <controls:ColorChoiceView
-                Title="{x:Static strings:AppResources.ColorWithin}"
-                SelectedColor="{Binding ColorWithin}"
-                IsEnabled="{Binding Monochrome, Converter={StaticResource InvertedBool}}"/>
-            <controls:ColorChoiceView
-                Title="{x:Static strings:AppResources.ColorBelow}"
-                SelectedColor="{Binding ColorBelow}"
-                IsEnabled="{Binding Monochrome, Converter={StaticResource InvertedBool}}"/>
-            <Label
-                FontSize="14"
-                TextColor="Gray"
-                Text="{Binding DuplicateColorWarning}"
-                IsVisible="{Binding HasDuplicateColors}"/>
-            <Button
-                AutomationId="ResetColorsButton"
-                HorizontalOptions="Start"
-                FontSize="18"
-                Text="{x:Static strings:AppResources.ResetColors}"
-                Command="{Binding ResetColorsCommand}"/>
-        </VerticalStackLayout>
-
-        </VerticalStackLayout>
+            </VerticalStackLayout>
         </ScrollView>
 
-        <FlexLayout JustifyContent="SpaceBetween"
-                    Grid.Row="1">
+        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="10" Padding="14,10">
             <Button
                 x:Name="CancelBtn"
                 AutomationId="CancelButton"
-                FlexLayout.Basis="50%"
-                FontSize="24"
+                FontSize="16"
+                CornerRadius="22"
+                HeightRequest="44"
+                BorderWidth="1.5"
+                BorderColor="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray500}}"
+                BackgroundColor="Transparent"
+                TextColor="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray200}}"
                 Text="{x:Static strings:AppResources.Cancel}"
-                Background="Red"
                 Command="{Binding CancelCommand}"/>
             <Button
+                Grid.Column="1"
                 x:Name="SaveBtn"
                 AutomationId="SaveButton"
-                FlexLayout.Basis="50%"
-                FontSize="24"
+                FontSize="16"
+                FontAttributes="Bold"
+                CornerRadius="22"
+                HeightRequest="44"
                 Text="{x:Static strings:AppResources.Save}"
-                Background="Green"
                 Command="{Binding SaveCommand}"/>
-        </FlexLayout>
-    </Grid></ContentPage>
+        </Grid>
+
+        <!-- Bottom sheet for picking one colour, over the whole page. -->
+        <Grid Grid.RowSpan="2" IsVisible="{Binding IsColorSheetOpen}">
+            <BoxView Color="Black" Opacity="0.35">
+                <BoxView.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding CloseColorSheetCommand}"/>
+                </BoxView.GestureRecognizers>
+            </BoxView>
+            <Border
+                AutomationId="ColorSheet"
+                VerticalOptions="End"
+                StrokeThickness="0"
+                StrokeShape="RoundRectangle 20,20,0,0"
+                Padding="18,12,18,18"
+                BackgroundColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Gray900}}">
+                <VerticalStackLayout Spacing="8">
+                    <BoxView
+                        WidthRequest="40"
+                        HeightRequest="4"
+                        CornerRadius="2"
+                        HorizontalOptions="Center"
+                        Color="{StaticResource Gray200}"/>
+                    <controls:ColorChoiceView
+                        CustomPanelVisible="True"
+                        Title="{Binding ColorSheetTitle}"
+                        SelectedColor="{Binding SheetColor}"/>
+                    <Button
+                        AutomationId="ColorSheetDoneButton"
+                        HorizontalOptions="End"
+                        FontSize="16"
+                        FontAttributes="Bold"
+                        CornerRadius="18"
+                        Padding="22,8"
+                        Text="{x:Static strings:AppResources.Done}"
+                        Command="{Binding CloseColorSheetCommand}"/>
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+    </Grid>
+</ContentPage>

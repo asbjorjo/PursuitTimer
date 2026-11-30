@@ -181,7 +181,7 @@
     <value>Forever</value>
   </data>
   <data name="KeepHistory" xml:space="preserve">
-    <value>Keep history</value>
+    <value>Keep sessions</value>
   </data>
   <data name="KeepHistoryHint" xml:space="preserve">
     <value>Older sessions are deleted when you save.</value>
@@ -239,5 +239,38 @@
   </data>
   <data name="ColorsSameAll" xml:space="preserve">
     <value>All three use the same colour.</value>
+  </data>
+  <data name="SectionTarget" xml:space="preserve">
+    <value>Target</value>
+  </data>
+  <data name="SectionColors" xml:space="preserve">
+    <value>Colours</value>
+  </data>
+  <data name="SectionHistory" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="TargetTime" xml:space="preserve">
+    <value>Target time</value>
+  </data>
+  <data name="WithinRange" xml:space="preserve">
+    <value>Within target: {0:F2} – {1:F2} s</value>
+  </data>
+  <data name="SplitColors" xml:space="preserve">
+    <value>Colour splits by result</value>
+  </data>
+  <data name="TapColorHint" xml:space="preserve">
+    <value>Tap a colour to change it.</value>
+  </data>
+  <data name="ChipUnder" xml:space="preserve">
+    <value>Under</value>
+  </data>
+  <data name="ChipWithin" xml:space="preserve">
+    <value>Within</value>
+  </data>
+  <data name="ChipOver" xml:space="preserve">
+    <value>Over</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Done</value>
   </data>
 </root>

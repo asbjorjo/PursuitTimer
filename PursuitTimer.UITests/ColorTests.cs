@@ -15,8 +15,9 @@ public class ColorTests(AppFixture fixture) : AppTest(fixture)
         SetEntry("ToleranceUnderEntry", under);
         SetEntry("ToleranceOverEntry", over);
 
-        AppiumElement monochromeSwitch = Find("MonochromeSwitch");
-        if ((monochromeSwitch.GetAttribute("checked") == "true") != monochrome) monochromeSwitch.Click();
+        // The switch is on when split colours are shown, so on means not monochrome.
+        AppiumElement splitColorsSwitch = Find("SplitColorsSwitch");
+        if ((splitColorsSwitch.GetAttribute("checked") == "true") == monochrome) splitColorsSwitch.Click();
 
         if (!monochrome) Find("ResetColorsButton").Click();
 
@@ -73,6 +74,53 @@ public class ColorTests(AppFixture fixture) : AppTest(fixture)
 
         // A plain theme background: grey, so red, green and blue are about equal.
         Assert.True(Math.Abs(color.R - color.G) < 24 && Math.Abs(color.G - color.B) < 24, $"Got {color}");
+
+        Configure(target: "0", under: "0", over: "0", monochrome: false);
+    }
+
+    /// <summary>Picks blue for over target in the colour sheet. Blue is preset 6.</summary>
+    private void PickBlueForOver()
+    {
+        Find("ColorChipOver").Click();
+        Find("ColorSheet");
+        Find("ColorSwatch6").Click();
+        Find("ColorSheetDoneButton").Click();
+        Assert.True(WaitFor(() => !Exists("ColorSheet"), Timeout), "The colour sheet stayed open");
+    }
+
+    [Fact]
+    public void PickedColor_ShowsOnTheChipAndIsUsedForSplits()
+    {
+        Configure(target: "0.01", under: "0", over: "0", monochrome: false);
+
+        Tab("Settings");
+        AssertNear((255, 0, 0), ColorOf(Find("ColorChipOver")));
+        PickBlueForOver();
+        AssertNear((0, 0, 255), ColorOf(Find("ColorChipOver")));
+        Find("SaveButton").Click();
+        Find("TimingText");
+
+        AssertNear((0, 0, 255), BackgroundAfterOneSplit());
+
+        Configure(target: "0", under: "0", over: "0", monochrome: false);
+    }
+
+    [Fact]
+    public void Cancel_DiscardsAPickedColor()
+    {
+        Configure(target: "0.01", under: "0", over: "0", monochrome: false);
+
+        Tab("Settings");
+        PickBlueForOver();
+        Find("CancelButton").Click();
+        Find("TimingText");
+
+        Tab("Settings");
+        AssertNear((255, 0, 0), ColorOf(Find("ColorChipOver")));
+        Find("CancelButton").Click();
+        Find("TimingText");
+
+        AssertNear((255, 0, 0), BackgroundAfterOneSplit());
 
         Configure(target: "0", under: "0", over: "0", monochrome: false);
     }
