@@ -51,12 +51,12 @@ public class StoreScreenshots(AppFixture fixture) : AppTest(fixture)
             Save("02-timing-too-slow");
 
             Turn(ScreenOrientation.Portrait);
-            Open(strings["Summary"], "SummaryTotal");
-            Save("03-summary");
-
-            Open(strings["History"], "HistoryList");
+            Open(strings["History"], "HistoryRow");
             if (!WaitFor(() => FindAll("HistoryRow").Count >= 3, Timeout)) Fail("History did not list the sessions");
             Save("04-history");
+
+            Open(strings["Summary"], "SummaryTotal");
+            Save("03-summary");
 
             Open(strings["Setup"], "TargetEntry");
             HideKeyboard();
