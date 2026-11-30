@@ -17,26 +17,30 @@ public class HistoryTests(AppFixture fixture) : AppTest(fixture)
     }
 
     /// <summary>
-    /// The lap count label of a history row. The first row starts under the status
-    /// bar, where Android takes touches for itself, so taps and swipes aim at this
-    /// lower label instead of the row's middle.
+    /// The lap count and total time label of a history row. Taps and swipes aim at
+    /// it, and its text tells sessions apart.
     /// </summary>
     private AppiumElement RowLabel(int row = 0)
     {
         AppiumElement element = FindAll("HistoryRow")[row];
-        return element.FindElements(MobileBy.ClassName("android.widget.TextView")).LastOrDefault() ?? element;
+        var labels = element.FindElements(MobileBy.ClassName("android.widget.TextView"));
+        return labels.FirstOrDefault(label => label.Text.Contains("laps")) ?? labels.LastOrDefault() ?? element;
     }
 
     [Fact]
     public void Reset_MovesSessionIntoHistory()
     {
         GoIdle();
-        int before = HistoryCount();
+        string before = HistoryCount() > 0 ? RowLabel().Text : null;
 
         Tab("Timing");
         ArchiveSession(2);
 
-        Assert.True(WaitFor(() => HistoryCount() == before + 1, Timeout));
+        // The list only shows a screenful of rows, so check the newest row rather
+        // than counting: it must be a new 2 lap session.
+        HistoryCount();
+        Assert.True(WaitFor(() => RowLabel().Text is string top && top != before && top.StartsWith("2 laps"), Timeout),
+            $"Newest row is {RowLabel().Text}, was {before}");
     }
 
     [Fact]
@@ -74,12 +78,17 @@ public class HistoryTests(AppFixture fixture) : AppTest(fixture)
     [Fact]
     public void SwipeDelete_RemovesSession()
     {
-        // Two sessions, so the second row, clear of the status bar, can be swiped.
+        // Two sessions, and the second, older one is swiped.
         ArchiveSession(1);
         Tab("Timing");
         ArchiveSession(1);
         int before = HistoryCount();
         Assert.True(before >= 2);
+        // Lap count and total time to the millisecond tell sessions apart. Rows
+        // below the screen scroll in as one goes, so the row count alone can't.
+        string gone = RowLabel(1).Text;
+        bool Deleted() => FindAll("HistoryRow").Count == before - 1
+            || !App.FindElements(MobileBy.ClassName("android.widget.TextView")).Any(e => e.Text == gone);
 
         // On a device the row must be dragged far and let go before it stays open,
         // and Delete only works once it has. A short drag springs back, and a tap
@@ -125,9 +134,9 @@ public class HistoryTests(AppFixture fixture) : AppTest(fixture)
 
             if (touch) TapAt(x, y);
             else App.ExecuteScript("mobile: clickGesture", new Dictionary<string, object> { ["x"] = x, ["y"] = y });
-            if (WaitFor(() => FindAll("HistoryRow").Count == before - 1, TimeSpan.FromSeconds(5))) return;
+            if (WaitFor(Deleted, TimeSpan.FromSeconds(5))) return;
         }
 
-        Fail($"Session not deleted.{where} rows {FindAll("HistoryRow").Count}, expected {before - 1}");
+        Fail($"Session \"{gone}\" not deleted.{where} rows {FindAll("HistoryRow").Count}");
     }
 }
