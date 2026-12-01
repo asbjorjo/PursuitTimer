@@ -5,14 +5,72 @@
 #   PLAY_JSON_KEY_PATH                 Play service account JSON file
 #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY App Store Connect API key
 #   NOTES_EN, NOTES_NO                 Release notes, English and Norwegian
+#   SCREENSHOTS                        Unpacked store-screenshots artifact (release)
 
 require "tmpdir"
 
 PACKAGE_NAME = "me.veloti.pursuittimer"
 BUNDLE_ID = "me.veloti.pursuittimer"
 
+REPO_METADATA = File.expand_path("metadata", __dir__)
+
 def dry_run?(options)
   options[:dry_run].to_s == "true"
+end
+
+def norwegian?(language)
+  language.downcase.start_with?("no", "nb", "nn")
+end
+
+# The release notes for a store language, Norwegian or English.
+def notes_for(language, limit)
+  text = (norwegian?(language) ? ENV["NOTES_NO"] : ENV["NOTES_EN"]).to_s
+  text = ENV["NOTES_EN"].to_s if text.strip.empty?
+  text.length > limit ? text[0, limit - 3] + "..." : text
+end
+
+def screenshots_dir(store)
+  dir = ENV["SCREENSHOTS"].to_s
+  return nil if dir.empty?
+  path = File.join(dir, store)
+  UI.user_error!("No #{store} screenshots in #{dir}") unless File.directory?(path)
+  path
+end
+
+def connect_api_key
+  app_store_connect_api_key(
+    key_id: ENV.fetch("ASC_KEY_ID"),
+    issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+    key_content: ENV.fetch("ASC_KEY"),
+    in_house: false,
+    set_spaceship_token: true
+  )
+end
+
+def connect_app
+  app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
+  UI.user_error!("App #{BUNDLE_ID} not found in App Store Connect") unless app
+  app
+end
+
+# Play allows 500 characters of release notes per language.
+def write_play_changelogs(metadata, languages, version_code)
+  languages.each do |language|
+    dir = File.join(metadata, language, "changelogs")
+    FileUtils.mkdir_p(dir)
+    File.write(File.join(dir, "#{version_code}.txt"), notes_for(language, 500))
+  end
+end
+
+def play_listing_languages
+  metadata = File.join(Dir.mktmpdir("play"), "metadata")
+  download_from_play_store(
+    package_name: PACKAGE_NAME,
+    json_key: ENV.fetch("PLAY_JSON_KEY_PATH"),
+    metadata_path: metadata,
+    track: "internal"
+  )
+  Dir.children(metadata).select { |f| File.directory?(File.join(metadata, f)) }.sort
 end
 
 platform :android do
@@ -36,16 +94,7 @@ platform :android do
 
     languages = Dir.children(metadata).select { |f| File.directory?(File.join(metadata, f)) }
     UI.message("Play listing languages: #{languages.join(', ')}")
-    languages.each do |language|
-      norwegian = language.start_with?("no", "nb", "nn")
-      text = (norwegian ? ENV["NOTES_NO"] : ENV["NOTES_EN"]).to_s
-      text = ENV["NOTES_EN"].to_s if text.strip.empty?
-      # Play allows 500 characters of release notes per language.
-      text = text[0, 497] + "..." if text.length > 500
-      dir = File.join(metadata, language, "changelogs")
-      FileUtils.mkdir_p(dir)
-      File.write(File.join(dir, "#{version_code}.txt"), text)
-    end
+    write_play_changelogs(metadata, languages, version_code)
 
     supply(
       package_name: PACKAGE_NAME,
@@ -63,6 +112,69 @@ platform :android do
       validate_only: dry_run?(options)
     )
   end
+
+  # Promotes a build from open testing (beta) to production, with the listing
+  # text from fastlane/metadata/android, fresh screenshots and release notes.
+  # With managed publishing on in Play Console, the approved release waits for
+  # you to publish it (Publishing overview), together with the iOS release.
+  # version_code: the Android version code
+  # dry_run: true validates everything with Google Play and commits nothing
+  lane :release do |options|
+    version_code = options[:version_code].to_s
+    UI.user_error!("version_code is required") if version_code.empty?
+
+    languages = play_listing_languages
+    UI.message("Play listing languages: #{languages.join(', ')}")
+    metadata = Dir.mktmpdir("play-release")
+    repo = File.join(REPO_METADATA, "android")
+    has_text = File.directory?(repo)
+    languages.each do |language|
+      FileUtils.mkdir_p(File.join(metadata, language))
+      source = File.join(repo, language)
+      Dir.glob(File.join(source, "*.txt")).each { |f| FileUtils.cp(f, File.join(metadata, language)) } if File.directory?(source)
+    end
+    write_play_changelogs(metadata, languages, version_code)
+
+    shots = screenshots_dir("play")
+    if shots
+      languages.each do |language|
+        # en-GB uses the en-US screenshots, any other English the same.
+        source = [language, language.start_with?("en") ? "en-US" : nil, norwegian?(language) ? "no-NO" : nil]
+                 .compact.map { |l| File.join(shots, l, "images") }.find { |d| File.directory?(d) }
+        UI.user_error!("No Play screenshots for #{language}") unless source
+        FileUtils.cp_r(Dir.glob(File.join(source, "*")), File.join(metadata, language, "images").tap { |d| FileUtils.mkdir_p(d) })
+      end
+    end
+
+    supply(
+      package_name: PACKAGE_NAME,
+      json_key: ENV.fetch("PLAY_JSON_KEY_PATH"),
+      track: "beta",
+      track_promote_to: "production",
+      version_code: version_code,
+      track_promote_release_status: "completed",
+      metadata_path: metadata,
+      skip_upload_apk: true,
+      skip_upload_aab: true,
+      skip_upload_metadata: !has_text,
+      skip_upload_images: true,
+      skip_upload_screenshots: shots.nil?,
+      validate_only: dry_run?(options)
+    )
+  end
+
+  # Downloads the Play listing text into fastlane/metadata/android, without images.
+  lane :pull_metadata do
+    target = File.join(REPO_METADATA, "android")
+    FileUtils.rm_rf(target)
+    download_from_play_store(
+      package_name: PACKAGE_NAME,
+      json_key: ENV.fetch("PLAY_JSON_KEY_PATH"),
+      metadata_path: target,
+      track: "production"
+    )
+    Dir.glob(File.join(target, "*", "{images,changelogs}")).each { |d| FileUtils.rm_rf(d) }
+  end
 end
 
 platform :ios do
@@ -77,17 +189,10 @@ platform :ios do
     UI.user_error!("version is required") if version.empty?
     UI.user_error!("group is required") if group.empty?
 
-    app_store_connect_api_key(
-      key_id: ENV.fetch("ASC_KEY_ID"),
-      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
-      key_content: ENV.fetch("ASC_KEY"),
-      in_house: false,
-      set_spaceship_token: true
-    )
+    connect_api_key
 
     if dry_run?(options)
-      app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
-      UI.user_error!("App #{BUNDLE_ID} not found in App Store Connect") unless app
+      app = connect_app
       build = Spaceship::ConnectAPI::Build.all(app_id: app.id, version: version, build_number: version, limit: 1).first
       UI.user_error!("No TestFlight build #{version}") unless build
       groups = app.get_beta_groups(filter: { name: group })
@@ -108,5 +213,97 @@ platform :ios do
       notify_external_testers: true,
       submit_beta_review: true
     )
+  end
+
+  # Creates (or updates) the App Store version, attaches the TestFlight build,
+  # uploads listing text from fastlane/metadata/ios, fresh screenshots and
+  # "What's New", and submits it for review with manual release, so Go live
+  # can release it together with Play.
+  # version: version and build number, for example 1.6.61
+  # dry_run: true only checks the build, the languages and the screenshots
+  lane :release do |options|
+    version = options[:version].to_s
+    UI.user_error!("version is required") if version.empty?
+    connect_api_key
+    app = connect_app
+
+    build = Spaceship::ConnectAPI::Build.all(app_id: app.id, version: version, build_number: version, limit: 1).first
+    UI.user_error!("No TestFlight build #{version}") unless build
+    current = app.get_edit_app_store_version || app.get_live_app_store_version
+    UI.user_error!("No App Store version to take the languages from") unless current
+    locales = current.get_app_store_version_localizations.map(&:locale).sort
+    UI.message("App Store languages: #{locales.join(', ')}")
+
+    metadata = Dir.mktmpdir("appstore-metadata")
+    repo = File.join(REPO_METADATA, "ios")
+    FileUtils.cp_r(Dir.glob(File.join(repo, "*")), metadata) if File.directory?(repo)
+
+    shots = screenshots_dir("appstore")
+    screenshots = nil
+    if shots
+      screenshots = Dir.mktmpdir("appstore-screenshots")
+      locales.each do |locale|
+        source = [locale, locale.start_with?("en") ? "en-US" : nil, norwegian?(locale) ? "no" : nil]
+                 .compact.map { |l| File.join(shots, l) }.find { |d| File.directory?(d) }
+        UI.user_error!("No App Store screenshots for #{locale}") unless source
+        FileUtils.cp_r(source, File.join(screenshots, locale))
+      end
+    end
+
+    if dry_run?(options)
+      UI.success("Dry run: would submit #{version} for review with #{screenshots ? 'new' : 'the current'} screenshots, manual release")
+      next
+    end
+
+    deliver(
+      app_identifier: BUNDLE_ID,
+      app_version: version,
+      build_number: version,
+      skip_binary_upload: true,
+      metadata_path: metadata,
+      skip_metadata: false,
+      release_notes: locales.to_h { |l| [l, notes_for(l, 4000)] },
+      screenshots_path: screenshots,
+      skip_screenshots: screenshots.nil?,
+      overwrite_screenshots: true,
+      submit_for_review: true,
+      automatic_release: false,
+      phased_release: false,
+      force: true,
+      run_precheck_before_submit: false,
+      submission_information: { add_id_info_uses_idfa: false }
+    )
+  end
+
+  # Releases the App Store version waiting for a manual release.
+  # version: must match the waiting version; empty takes whatever is waiting
+  # dry_run: true only reports what is waiting
+  lane :golive do |options|
+    connect_api_key
+    pending = connect_app.get_pending_release_app_store_version
+    UI.user_error!("No App Store version is waiting for release") unless pending
+    UI.message("Waiting for release: #{pending.version_string} (#{pending.app_version_state})")
+    wanted = options[:version].to_s
+    UI.user_error!("Waiting version is #{pending.version_string}, not #{wanted}") if !wanted.empty? && wanted != pending.version_string
+    if pending.app_version_state != Spaceship::ConnectAPI::AppStoreVersion::AppVersionState::PENDING_DEVELOPER_RELEASE
+      UI.user_error!("#{pending.version_string} is still #{pending.app_version_state}, not approved yet")
+    end
+    if dry_run?(options)
+      UI.success("Dry run: would release #{pending.version_string}")
+      next
+    end
+    pending.create_app_store_version_release_request
+    UI.success("Released #{pending.version_string} on the App Store")
+  end
+
+  # Downloads the live App Store listing text into fastlane/metadata/ios.
+  lane :pull_metadata do
+    connect_api_key
+    target = File.join(REPO_METADATA, "ios")
+    FileUtils.rm_rf(target)
+    sh("bundle", "exec", "fastlane", "deliver", "download_metadata",
+       "--app_identifier", BUNDLE_ID, "--metadata_path", target,
+       "--use_live_version", "true", "--force", "true",
+       "--api_key_path", ENV.fetch("ASC_KEY_PATH"))
   end
 end

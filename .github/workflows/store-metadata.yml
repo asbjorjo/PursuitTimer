@@ -1,0 +1,61 @@
+name: Pull Store Metadata
+
+# Downloads the store listing text (descriptions, keywords, URLs; no images)
+# from Play and the live App Store version into fastlane/metadata, and opens a
+# pull request with it. Run it once to move the listings into the repo, and
+# again if you ever edit a listing in a console. Release Production uploads
+# whatever is in fastlane/metadata. Changes nothing in either store.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    name: Pull listings
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - name: Download listings
+        env:
+          PLAY_JSON: ${{ secrets.APPSTORE_SERVICE_ACCOUNT }}
+          ASC_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+        run: |
+          export PLAY_JSON_KEY_PATH="$RUNNER_TEMP/play.json" ASC_KEY_PATH="$RUNNER_TEMP/asc.json"
+          printf '%s' "$PLAY_JSON" > "$PLAY_JSON_KEY_PATH"
+          python3 -c 'import json, os; print(json.dumps({"key_id": os.environ["ASC_KEY_ID"], "issuer_id": os.environ["ASC_ISSUER_ID"], "key": os.environ["ASC_KEY"], "in_house": False}))' > "$ASC_KEY_PATH"
+          bundle exec fastlane android pull_metadata
+          bundle exec fastlane ios pull_metadata
+
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add fastlane/metadata
+          if git diff --cached --quiet; then
+            echo "Listings in the repo already match the stores." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="store-metadata/$(date -u +%Y%m%d-%H%M)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git commit -m "chore: pull store listing text"
+          git push origin "$branch"
+          if ! gh api "repos/$GITHUB_REPOSITORY/pulls" -f "title=chore: pull store listing text" -f "head=$branch" -f base=master \
+               -f "body=Store listing text downloaded by the Pull Store Metadata workflow." --jq .html_url >> "$GITHUB_STEP_SUMMARY"; then
+            echo "Pushed $branch. Open a pull request from it: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$branch" >> "$GITHUB_STEP_SUMMARY"
+          fi

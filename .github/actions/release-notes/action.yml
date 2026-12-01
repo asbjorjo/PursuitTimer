@@ -1,0 +1,47 @@
+name: Release notes
+description: >
+  Writes notes-en.txt and notes-no.txt for the stores, from the notes input,
+  else the GitHub Release v<version> (draft or published), else GitHub's
+  generated notes since the newest tag matching previous-tags. A "Norsk"
+  heading starts the Norwegian part. Needs contents: write (drafts, generate-notes).
+
+inputs:
+  version:
+    required: true
+  sha:
+    description: Commit the version was built from
+    required: true
+  notes:
+    description: Notes typed into the run, used as they are
+    required: false
+  previous-tags:
+    description: Tag pattern for the start of generated notes, for example beta/*
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Write release notes
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        NOTES: ${{ inputs.notes }}
+        VERSION: ${{ inputs.version }}
+        SHA: ${{ inputs.sha }}
+        PREVIOUS: ${{ inputs.previous-tags }}
+      run: |
+        if [ -n "$NOTES" ]; then
+          body="$NOTES"
+        else
+          body=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq ".[] | select(.tag_name == \"v$VERSION\") | .body" | head -c 20000)
+        fi
+        if [ -z "$body" ]; then
+          previous=$(git tag -l "$PREVIOUS" --sort=-v:refname | head -n 1)
+          args=(-f "tag_name=v$VERSION" -f "target_commitish=$SHA")
+          [ -n "$previous" ] && args+=(-f "previous_tag_name=$previous")
+          body=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" "${args[@]}" --jq .body)
+          echo "::notice::No GitHub Release v$VERSION; using generated notes."
+        fi
+        printf '%s' "$body" | python3 "$GITHUB_ACTION_PATH/../../scripts/release-notes.py"
+        { echo '### Release notes (English)'; cat notes-en.txt; echo; echo '### Norsk'; cat notes-no.txt; } >> "$GITHUB_STEP_SUMMARY"

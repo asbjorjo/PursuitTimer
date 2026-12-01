@@ -1,0 +1,272 @@
+name: Release Production
+
+# Release track, step 1 of 2: submits a version that already reached beta
+# (tag beta/<version>) for review in both stores, with fresh store screenshots
+# and the listing text in fastlane/metadata. Nothing goes live here: the App
+# Store version is set to manual release, and Play holds the approved release
+# while managed publishing is on. Start Release Go Live once both are approved.
+#
+# Order: screenshots are taken from the released commit (about 45 minutes), then
+# the run waits for approval in the `production` environment, so you can look at
+# the store-screenshots artifact first, then both stores get their submission.
+#
+# Only submits on a manual run on master with dry_run off. Pull requests that
+# change this workflow run a dry run with the newest Store Screenshots artifact:
+# Play validates without committing, Apple only checks build and languages.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, for example 1.6.61 (empty = newest beta)
+        required: false
+      stores:
+        description: Stores to submit to
+        type: choice
+        options: [ both, android, ios ]
+        default: both
+      screenshots_run:
+        description: Reuse the screenshots of this Store Screenshots run id (empty = take new ones)
+        required: false
+      skip_screenshots:
+        description: Keep the screenshots the stores have now
+        type: boolean
+        default: false
+      notes:
+        description: Release notes (empty = from the GitHub Release v<version>)
+        required: false
+      dry_run:
+        description: Check only, submit nothing
+        type: boolean
+        default: false
+  pull_request:
+    branches: [ master ]
+    paths:
+      - .github/workflows/release-production.yml
+      - .github/actions/release-notes/**
+      - fastlane/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-production-${{ github.event.pull_request.number || 'submit' }}
+  cancel-in-progress: false
+
+env:
+  # 'true' only for a manual run on master with dry_run off.
+  PUBLISH: ${{ github.ref == 'refs/heads/master' && github.event_name == 'workflow_dispatch' && !inputs.dry_run }}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    name: Version and notes
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      publish: ${{ env.PUBLISH }}
+      found: ${{ steps.version.outputs.found }}
+      version: ${{ steps.version.outputs.version }}
+      version_code: ${{ steps.version.outputs.version_code }}
+      sha: ${{ steps.version.outputs.sha }}
+      shots: ${{ steps.shots.outputs.shots }}
+      shots_run: ${{ steps.shots.outputs.run }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Find the beta build
+        id: version
+        env:
+          REQUESTED: ${{ inputs.version }}
+        run: |
+          version="${REQUESTED#v}"
+          if [ -z "$version" ]; then
+            version=$(git tag -l 'beta/*' --sort=-v:refname | head -n 1 | sed 's#^beta/##')
+          fi
+          if [ -z "$version" ] || ! git rev-parse -q --verify "refs/tags/beta/$version" >/dev/null; then
+            if [ "$PUBLISH" = "true" ]; then
+              echo "::error::No beta/$version tag: only builds that reached beta can be released."
+              exit 1
+            fi
+            # A dry run can check against the newest alpha instead.
+            version=$(git tag -l 'alpha/*' --sort=-v:refname | head -n 1 | sed 's#^alpha/##')
+            tag="alpha/$version"
+            echo "::warning::No beta build yet; the dry run checks alpha $version instead."
+          else
+            tag="beta/$version"
+          fi
+          if [ -z "$version" ]; then
+            echo "::warning::No build to check against; the dry run stops here."
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          IFS=. read -r major minor height <<< "$version"
+          code=$(( (major << 24) + (minor << 16) + height ))
+          {
+            echo "found=true"
+            echo "version=$version"
+            echo "version_code=$code"
+            echo "sha=$(git rev-list -n 1 "refs/tags/$tag")"
+          } >> "$GITHUB_OUTPUT"
+          echo "Releasing $version (Android version code $code), publish=$PUBLISH" >> "$GITHUB_STEP_SUMMARY"
+
+      # new = take screenshots in this run, reuse = download from another run, none = keep the stores' ones.
+      - name: Choose screenshots
+        id: shots
+        if: steps.version.outputs.found == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.screenshots_run }}
+          SKIP: ${{ inputs.skip_screenshots }}
+        run: |
+          if [ "$SKIP" = "true" ]; then
+            echo "shots=none" >> "$GITHUB_OUTPUT"
+          elif [ -n "$RUN" ]; then
+            echo "shots=reuse" >> "$GITHUB_OUTPUT"; echo "run=$RUN" >> "$GITHUB_OUTPUT"
+          elif [ "$PUBLISH" = "true" ]; then
+            echo "shots=new" >> "$GITHUB_OUTPUT"
+          else
+            # Dry runs reuse the newest successful Store Screenshots run.
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/store-screenshots.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].id // empty')
+            if [ -n "$run" ]; then
+              echo "shots=reuse" >> "$GITHUB_OUTPUT"; echo "run=$run" >> "$GITHUB_OUTPUT"
+            else
+              echo "shots=none" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      - name: Release notes
+        if: steps.version.outputs.found == 'true'
+        uses: ./.github/actions/release-notes
+        with:
+          version: ${{ steps.version.outputs.version }}
+          sha: ${{ steps.version.outputs.sha }}
+          notes: ${{ inputs.notes }}
+          previous-tags: v*
+
+      - name: Keep the notes
+        if: steps.version.outputs.found == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: notes-*.txt
+
+  screenshots:
+    needs: prepare
+    if: needs.prepare.outputs.shots == 'new'
+    uses: ./.github/workflows/store-screenshots.yml
+    with:
+      ref: ${{ needs.prepare.outputs.sha }}
+
+  # Look at the store-screenshots artifact, then approve. Real submissions only.
+  approve:
+    needs: [ prepare, screenshots ]
+    if: >-
+      always() && needs.prepare.outputs.found == 'true'
+      && (needs.screenshots.result == 'success' || needs.screenshots.result == 'skipped')
+      && github.ref == 'refs/heads/master' && github.event_name == 'workflow_dispatch' && !inputs.dry_run
+    runs-on: ubuntu-latest
+    name: Approve release
+    environment: production
+    steps:
+      - run: echo "Approved release of ${{ needs.prepare.outputs.version }}"
+
+  android:
+    needs: [ prepare, screenshots, approve ]
+    if: >-
+      always() && needs.prepare.outputs.found == 'true' && inputs.stores != 'ios'
+      && (needs.screenshots.result == 'success' || needs.screenshots.result == 'skipped')
+      && (needs.approve.result == 'success' || (needs.approve.result == 'skipped' && needs.prepare.outputs.publish != 'true'))
+    runs-on: ubuntu-latest
+    name: Play production
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Get the notes
+        uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+
+      - name: Get the screenshots
+        if: needs.prepare.outputs.shots != 'none'
+        uses: actions/download-artifact@v4
+        with:
+          name: store-screenshots
+          path: ${{ runner.temp }}/screenshots
+          run-id: ${{ needs.prepare.outputs.shots_run || github.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - name: Promote beta to production
+        env:
+          PLAY_JSON: ${{ secrets.APPSTORE_SERVICE_ACCOUNT }}
+          VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
+          SHOTS: ${{ needs.prepare.outputs.shots }}
+        run: |
+          export PLAY_JSON_KEY_PATH="$RUNNER_TEMP/play.json"
+          printf '%s' "$PLAY_JSON" > "$PLAY_JSON_KEY_PATH"
+          export NOTES_EN="$(cat notes-en.txt)" NOTES_NO="$(cat notes-no.txt)"
+          [ "$SHOTS" != "none" ] && export SCREENSHOTS="$RUNNER_TEMP/screenshots"
+          dry_run=true; [ "$PUBLISH" = "true" ] && dry_run=false
+          bundle exec fastlane android release "version_code:$VERSION_CODE" "dry_run:$dry_run"
+
+  ios:
+    needs: [ prepare, screenshots, approve ]
+    if: >-
+      always() && needs.prepare.outputs.found == 'true' && inputs.stores != 'android'
+      && (needs.screenshots.result == 'success' || needs.screenshots.result == 'skipped')
+      && (needs.approve.result == 'success' || (needs.approve.result == 'skipped' && needs.prepare.outputs.publish != 'true'))
+    runs-on: ubuntu-latest
+    name: App Store review
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Get the notes
+        uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+
+      - name: Get the screenshots
+        if: needs.prepare.outputs.shots != 'none'
+        uses: actions/download-artifact@v4
+        with:
+          name: store-screenshots
+          path: ${{ runner.temp }}/screenshots
+          run-id: ${{ needs.prepare.outputs.shots_run || github.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - name: Submit for review
+        env:
+          ASC_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          SHOTS: ${{ needs.prepare.outputs.shots }}
+        run: |
+          export NOTES_EN="$(cat notes-en.txt)" NOTES_NO="$(cat notes-no.txt)"
+          [ "$SHOTS" != "none" ] && export SCREENSHOTS="$RUNNER_TEMP/screenshots"
+          dry_run=true; [ "$PUBLISH" = "true" ] && dry_run=false
+          bundle exec fastlane ios release "version:$VERSION" "dry_run:$dry_run"
