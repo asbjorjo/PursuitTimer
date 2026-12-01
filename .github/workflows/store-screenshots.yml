@@ -166,7 +166,7 @@ jobs:
             logcat-*.txt
 
   ios:
-    # The same Mac runner CI Build uses for iOS.
+    # The same Mac runner Release Alpha uses for iOS.
     runs-on: xcode-27
     # One job for both devices, one after the other: a second job waiting for
     # the runner is cancelled after 15 minutes.
