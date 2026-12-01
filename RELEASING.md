@@ -67,10 +67,24 @@ workflow with `stores` set to `android` or `ios`.
 
 ## Store listing text
 
-The descriptions, keywords and URLs live in `fastlane/metadata`. Edit them in
-a pull request; the next release uploads them. If you changed a listing in a
-console, run **Pull Store Metadata**, which opens a pull request with the
-stores' current text.
+The listing text lives in `fastlane/metadata`. Edit it in a pull request; the
+next release uploads it to both stores.
+
+- `shared/en` and `shared/no` hold what both stores use: `description.txt`
+  (max 4000 characters), `subtitle.txt` (Play's short description and the App
+  Store subtitle, max 30 characters) and the privacy, support and marketing URLs.
+  English goes to Play en-GB and en-US and App Store en-GB; Norwegian goes to
+  Play no-NO and App Store no.
+- `android/<language>` keeps Play-only fields: `title.txt` (*Pursuit Timer*) and
+  `video.txt`.
+- `ios/<locale>` keeps App Store-only fields: `name.txt` (*Velo PursuitTimer*),
+  `keywords.txt` and `promotional_text.txt`, plus `copyright.txt` and the
+  categories at the top level.
+
+A release stops if a shared text is over a store's limit. If you changed a
+listing in a console, run **Pull Store Metadata**. It opens a pull request with
+the stores' current text folded into the shared layout, and lists any place
+where the two stores' text differs, so you can choose which to keep.
 
 ## Rolling back
 

@@ -44,6 +44,7 @@ jobs:
           python3 -c 'import json, os; print(json.dumps({"key_id": os.environ["ASC_KEY_ID"], "issuer_id": os.environ["ASC_ISSUER_ID"], "key": os.environ["ASC_KEY"], "in_house": False}))' > "$ASC_KEY_PATH"
           bundle exec fastlane android pull_metadata
           bundle exec fastlane ios pull_metadata
+          bundle exec fastlane split_metadata
 
       - name: Open a pull request
         env:
@@ -51,6 +52,11 @@ jobs:
         run: |
           # Never commit App Review contact details (name, email, phone, demo login).
           rm -rf fastlane/metadata/ios/review_information
+          body="Store listing text downloaded by the Pull Store Metadata workflow."
+          if [ -f fastlane/metadata/differences.txt ]; then
+            body="$body Play's text differed from the App Store's for: $(paste -sd, fastlane/metadata/differences.txt). The shared text (from the App Store) replaces it on the next release."
+            rm fastlane/metadata/differences.txt
+          fi
           git add fastlane/metadata
           if git diff --cached --quiet; then
             echo "Listings in the repo already match the stores." >> "$GITHUB_STEP_SUMMARY"
@@ -63,6 +69,6 @@ jobs:
           git commit -m "chore: pull store listing text"
           git push origin "$branch"
           if ! gh api "repos/$GITHUB_REPOSITORY/pulls" -f "title=chore: pull store listing text" -f "head=$branch" -f base=master \
-               -f "body=Store listing text downloaded by the Pull Store Metadata workflow." --jq .html_url >> "$GITHUB_STEP_SUMMARY"; then
+               -f "body=$body" --jq .html_url >> "$GITHUB_STEP_SUMMARY"; then
             echo "Pushed $branch. Open a pull request from it: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$branch" >> "$GITHUB_STEP_SUMMARY"
           fi

@@ -1,1 +1,0 @@
-Pursuit Timer aims to give coaches a way of providing visual feedback to riders during a pursuit race on the velodrome.
