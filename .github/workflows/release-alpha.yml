@@ -1,0 +1,173 @@
+name: Release Alpha
+
+# Alpha track: builds the signed apps once per commit on master and uploads them
+# to the Play internal testing track and to TestFlight, where the internal group
+# gets them. Beta and production promote these same builds later (no rebuild).
+#
+# Only uploads on a push to master, or a manual run on master with dry_run off.
+# Pull requests that change this workflow or the build actions run it as a dry
+# run: everything is built and signed, nothing is uploaded and no tag is made.
+
+on:
+  push:
+    branches: [ master ]
+    paths-ignore:
+      - '**/*.md'
+      - '**/*.gitignore'
+      - '**/*.gitattributes'
+  pull_request:
+    branches: [ master ]
+    paths:
+      - .github/workflows/release-alpha.yml
+      - .github/actions/build-android/**
+      - .github/actions/build-ios/**
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build and sign only, upload nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  # One alpha at a time; a newer push waits instead of cancelling an upload.
+  group: release-alpha-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # 'true' only for a push to master or a manual run on master with dry_run off.
+  PUBLISH: ${{ github.ref == 'refs/heads/master' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)) }}
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    name: Version
+    outputs:
+      simple: ${{ steps.nbgv.outputs.SimpleVersion }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup dotnet
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Versioning
+        uses: dotnet/nbgv@master
+        id: nbgv
+
+      - name: Show version
+        run: echo "Alpha version ${{ steps.nbgv.outputs.SimpleVersion }}, publish=${{ env.PUBLISH }}" >> "$GITHUB_STEP_SUMMARY"
+
+  unit-tests:
+    runs-on: ubuntu-latest
+    name: Unit Tests
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup dotnet
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Run tests
+        run: dotnet test --project PursuitTimer.Tests
+
+  android:
+    needs: [ version, unit-tests ]
+    runs-on: windows-2022
+    name: Android
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build signed AAB
+        id: build
+        uses: ./.github/actions/build-android
+        with:
+          keystore-password: ${{ secrets.PLAYSTORE_PASS }}
+
+      - name: Keep the AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-alpha-${{ needs.version.outputs.simple }}
+          path: ${{ steps.build.outputs.aab }}
+
+      - name: Upload to Play internal testing
+        if: env.PUBLISH == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.APPSTORE_SERVICE_ACCOUNT }}
+          packageName: me.veloti.pursuittimer
+          releaseFiles: ${{ steps.build.outputs.aab }}
+          releaseName: ${{ needs.version.outputs.simple }}
+          track: internal
+          status: completed
+
+  ios:
+    needs: [ version, unit-tests ]
+    runs-on: xcode-27
+    name: iOS
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build signed IPA
+        id: build
+        uses: ./.github/actions/build-ios
+        with:
+          build-number: ${{ needs.version.outputs.simple }}
+          certificates-p12-base64: ${{ secrets.CERTIFICATES_P12_BASE64 }}
+          certificates-p12-password: ${{ secrets.CERTIFICATES_P12_PASSWORD }}
+          appstore-issuer-id: ${{ secrets.APPSTORE_ISSUER_ID }}
+          appstore-key-id: ${{ secrets.APPSTORE_KEY_ID }}
+          appstore-private-key: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+
+      - name: Keep the IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-alpha-${{ needs.version.outputs.simple }}
+          path: ${{ steps.build.outputs.ipa }}
+
+      # TestFlight's internal group, set to automatic distribution, gets every upload.
+      - name: Upload to TestFlight
+        if: env.PUBLISH == 'true'
+        uses: apple-actions/upload-testflight-build@v4
+        with:
+          app-type: ios
+          app-path: ${{ steps.build.outputs.ipa }}
+          issuer-id: ${{ secrets.APPSTORE_ISSUER_ID }}
+          api-key-id: ${{ secrets.APPSTORE_KEY_ID }}
+          api-private-key: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+
+  # Marks the commit as shipped to alpha, so the beta run can find and promote it.
+  tag:
+    needs: [ version, android, ios ]
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run))
+    runs-on: ubuntu-latest
+    name: Tag alpha
+    permissions:
+      contents: write
+    steps:
+      - name: Tag the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: alpha/${{ needs.version.outputs.simple }}
+        run: >
+          gh api "repos/${{ github.repository }}/git/refs"
+          -f "ref=refs/tags/$TAG" -f "sha=${{ github.sha }}"

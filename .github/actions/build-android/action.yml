@@ -1,0 +1,42 @@
+name: Build signed Android
+description: >
+  Builds and publishes the signed Release AAB. Nerdbank.GitVersioning sets the
+  version code (major << 24 + minor << 16 + git height) and the display version.
+  Uploads nothing to any store.
+
+inputs:
+  keystore-password:
+    description: Password for PursuitTimer/pursuittimer.keystore and its key
+    required: true
+
+outputs:
+  aab:
+    description: Path to the signed AAB
+    value: PursuitTimer/bin/Release/net11.0-android/publish/me.veloti.pursuittimer-Signed.aab
+
+runs:
+  using: composite
+  steps:
+    - name: Setup dotnet
+      uses: actions/setup-dotnet@v4
+      with:
+        global-json-file: global.json
+
+    - name: Install MAUI workloads
+      shell: bash
+      run: |
+        dotnet workload install android --ignore-failed-sources
+        dotnet workload install maui --ignore-failed-sources
+
+    - name: Restore
+      shell: bash
+      run: dotnet restore PursuitTimer
+
+    - name: Publish signed AAB
+      shell: bash
+      env:
+        KEYSTORE_PASS: ${{ inputs.keystore-password }}
+      run: >
+        dotnet publish PursuitTimer -c Release -f net11.0-android --no-restore
+        "-p:AndroidSigningKeyPass=$KEYSTORE_PASS"
+        "-p:AndroidSigningStorePass=$KEYSTORE_PASS"

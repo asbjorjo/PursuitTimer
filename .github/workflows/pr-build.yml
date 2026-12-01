@@ -1,7 +1,7 @@
 name: PR Build
 
 # Compile check for pull requests. Builds Android in Debug only: no signing,
-# no secrets, and nothing is published. Releases still go through CI Build on master.
+# no secrets, and nothing is published. Store uploads happen in Release Alpha on master.
 
 on:
   pull_request:
