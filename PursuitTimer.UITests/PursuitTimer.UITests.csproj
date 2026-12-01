@@ -18,5 +18,12 @@
   <ItemGroup>
     <!-- One app on one device: run the tests one at a time. -->
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The app's strings, so the store screenshots can find tabs by their title in each language. -->
+    <Content Include="..\PursuitTimer\Resources\Strings\AppResources*.resx" Link="Strings\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Builds the sessions the store screenshots load, in the app's own file format. -->
+    <ProjectReference Include="..\PursuitTimer.Core\PursuitTimer.Core.csproj" />
   </ItemGroup>
 </Project>

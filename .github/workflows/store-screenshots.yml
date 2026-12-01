@@ -1,0 +1,307 @@
+name: Store Screenshots
+
+# Takes the Play Store screenshots on Android emulators and the App Store
+# screenshots on iOS simulators, in Norwegian and English, and uploads them as the
+# store-screenshots artifact. Started by hand, and on pull requests that change
+# the screenshots themselves. Builds Debug apps: no signing, no secrets, and
+# nothing is uploaded to any store. The folders follow fastlane's layout:
+# play/<locale>/images/<device>Screenshots and appstore/<locale>/<device>-*.png.
+
+on:
+  workflow_dispatch:
+  # Any base branch, so a pull request stacked on another one runs it too.
+  pull_request:
+    paths:
+      - .github/workflows/store-screenshots.yml
+      - PursuitTimer.UITests/StoreScreenshots.cs
+      - PursuitTimer.UITests/ScreenshotSessions.cs
+      - PursuitTimer.UITests/AppFixture.cs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-screenshots-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    name: Build APK
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Nerdbank.GitVersioning needs the history.
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup dotnet
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android --ignore-failed-sources
+
+      # As in ui-tests.yml: Android only, assemblies embedded so the APK runs on its own.
+      - name: Build Debug APK
+        run: >
+          dotnet build PursuitTimer -c Debug -f net11.0-android
+          -p:AndroidOnly=true
+          -p:EmbedAssembliesIntoApk=true
+          -p:AndroidPackageFormat=apk
+
+      - name: Keep the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-apk
+          retention-days: 1
+          path: PursuitTimer/bin/Debug/net11.0-android/me.veloti.pursuittimer-Signed.apk
+
+  android:
+    needs: build
+    runs-on: ubuntu-latest
+    name: Android ${{ matrix.name }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: phone
+            profile: pixel_6
+            folder: phoneScreenshots
+          - name: 7-inch tablet
+            profile: Nexus 7 2013
+            folder: sevenInchScreenshots
+          - name: 10-inch tablet
+            profile: pixel_tablet
+            folder: tenInchScreenshots
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Nerdbank.GitVersioning needs the history to build the UI tests too.
+          fetch-depth: 0
+
+      - name: Get the APK
+        uses: actions/download-artifact@v4
+        with:
+          name: screenshot-apk
+          path: apk
+
+      - name: Setup dotnet
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Build UI tests
+        run: dotnet build PursuitTimer.UITests
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install and start Appium
+        run: |
+          npm install -g appium
+          appium driver install uiautomator2
+          nohup appium --log appium.log > /dev/null 2>&1 &
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # One run per locale. Each starts a new Appium session, which reinstalls the
+      # app with its data cleared and sets the device language.
+      - name: Take screenshots on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          PURSUITTIMER_APK: ${{ github.workspace }}/apk/me.veloti.pursuittimer-Signed.apk
+          PURSUITTIMER_UITESTS_REQUIRED: '1'
+          PURSUITTIMER_UITEST_ARTIFACTS: ${{ github.workspace }}/TestResults/screens
+          SHOTS: ${{ github.workspace }}/store-screenshots/play
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: ${{ matrix.profile }}
+          disable-animations: true
+          script: |
+            adb shell svc power stayon true
+            adb shell settings put system screen_off_timeout 2147483647
+            adb shell settings put global hide_error_dialogs 1
+            adb shell input keyevent KEYCODE_WAKEUP
+            PURSUITTIMER_UITEST_LOCALE=nb-NO PURSUITTIMER_SCREENSHOTS="$SHOTS/no-NO/images/${{ matrix.folder }}" dotnet test --project PursuitTimer.UITests --no-build --filter-class PursuitTimer.UITests.StoreScreenshots --report-xunit-trx --results-directory TestResults; status=$?; adb logcat -d > logcat-nb-NO.txt; grep -A40 "FATAL EXCEPTION" logcat-nb-NO.txt | head -n 120; grep -E "pursuittimer|crc64|Maui|mono|DOTNET|System\.[A-Za-z.]*Exception" logcat-nb-NO.txt | tail -n 150; exit $status
+            PURSUITTIMER_UITEST_LOCALE=en-US PURSUITTIMER_SCREENSHOTS="$SHOTS/en-US/images/${{ matrix.folder }}" dotnet test --project PursuitTimer.UITests --no-build --filter-class PursuitTimer.UITests.StoreScreenshots --report-xunit-trx --results-directory TestResults; status=$?; adb logcat -d > logcat-en-US.txt; grep -A40 "FATAL EXCEPTION" logcat-en-US.txt | head -n 120; grep -E "pursuittimer|crc64|Maui|mono|DOTNET|System\.[A-Za-z.]*Exception" logcat-en-US.txt | tail -n 150; exit $status
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-screenshots-play-${{ matrix.folder }}
+          path: store-screenshots
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-logs-${{ matrix.folder }}
+          path: |
+            TestResults
+            appium.log
+            logcat-*.txt
+
+  ios:
+    # The same Mac runner CI Build uses for iOS.
+    runs-on: xcode-27
+    # One job for both devices, one after the other: a second job waiting for
+    # the runner is cancelled after 15 minutes.
+    name: iOS
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Setup dotnet
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Install MAUI workloads
+        run: dotnet workload install maui --ignore-failed-sources
+
+      # Debug for the simulator: no signing and no provisioning profile. Built for
+      # the runner's own architecture, which the simulator runs on.
+      - name: Build simulator app
+        run: |
+          if [ "$(uname -m)" = arm64 ]; then rid=iossimulator-arm64; else rid=iossimulator-x64; fi
+          dotnet build PursuitTimer -c Debug -f net11.0-ios -r "$rid"
+          app=$(find "PursuitTimer/bin/Debug/net11.0-ios/$rid" -maxdepth 1 -name '*.app' | head -n 1)
+          test -n "$app"
+          echo "PURSUITTIMER_APP=$PWD/$app" >> "$GITHUB_ENV"
+
+      - name: Build UI tests
+        run: dotnet build PursuitTimer.UITests
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install and start Appium
+        run: |
+          npm install -g appium
+          appium driver install xcuitest
+          # Long keep-alive, so a slow session start is not cut off.
+          nohup appium --log appium.log --keep-alive-timeout 1800 > /dev/null 2>&1 &
+
+      # Builds WebDriverAgent once up front, instead of inside the first session.
+      # The script can exit 13 (an unsettled await) after the build succeeded, so
+      # its exit code is ignored; if the build really failed, the session start
+      # builds it again or the screenshot step fails.
+      - name: Build WebDriverAgent
+        timeout-minutes: 20
+        run: appium driver run xcuitest build-wda || echo "build-wda exited with $?"
+
+      # Per device: 9:41, full signal and a full battery in the status bar. Then
+      # one run per locale, each on a fresh install of the app. These are the sizes
+      # the App Store asks for; it scales them down for smaller devices.
+      # Bounded, so a hang still leaves time to upload the logs.
+      - name: Take screenshots on simulators
+        timeout-minutes: 80
+        env:
+          PURSUITTIMER_PLATFORM: ios
+          PURSUITTIMER_UITESTS_REQUIRED: '1'
+          PURSUITTIMER_UITEST_ARTIFACTS: ${{ github.workspace }}/TestResults/screens
+          SHOTS: ${{ github.workspace }}/store-screenshots/appstore
+        run: |
+          # Appium's log, live, so a run that never finishes still shows where it stopped.
+          tail -n 0 -F appium.log | grep -v -E '^\s*$' &
+          step() { echo "::notice::$(date -u +%H:%M:%S) $*"; }
+          # The newest simulator whose name matches, on the newest iOS runtime.
+          find_udid() {
+            xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          devices = json.load(sys.stdin)["devices"]
+          found = [(runtime, d["name"], d["udid"]) for runtime, ds in devices.items() if "iOS" in runtime
+                   for d in ds if re.fullmatch(sys.argv[1], d["name"])]
+          found.sort()
+          print(found[-1][2] if found else "")
+          ' "$1"
+          }
+          iphone=$(find_udid 'iPhone [0-9]+ Pro Max'); test -n "$iphone"
+          ipad=$(find_udid 'iPad Pro 13-inch.*'); test -n "$ipad"
+          xcrun simctl list devices | grep -E "$iphone|$ipad"
+          shoot() {
+            local prefix="$1" udid="$2"
+            # One simulator at a time: booting the second while the first runs
+            # starves the Mac, and WebDriverAgent never starts. A boot takes minutes.
+            step "$prefix: booting"
+            xcrun simctl boot "$udid" || true
+            xcrun simctl bootstatus "$udid" -b
+            xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+            for pair in nb-NO:no en-US:en-US; do
+              step "$prefix: ${pair%%:*}"
+              xcrun simctl uninstall "$udid" me.veloti.pursuittimer || true
+              PURSUITTIMER_IOS_UDID="$udid" PURSUITTIMER_SCREENSHOT_PREFIX="$prefix-" \
+              PURSUITTIMER_UITEST_LOCALE="${pair%%:*}" PURSUITTIMER_SCREENSHOTS="$SHOTS/${pair##*:}" \
+                dotnet test --project PursuitTimer.UITests --no-build --filter-class PursuitTimer.UITests.StoreScreenshots \
+                --report-xunit-trx --results-directory TestResults --timeout 20m
+            done
+            xcrun simctl shutdown "$udid"
+          }
+          shoot iPhone "$iphone"
+          shoot iPad "$ipad"
+
+      # Also after a failure, so the devices that finished are kept.
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-screenshots-appstore
+          if-no-files-found: ignore
+          path: store-screenshots
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-logs-ios
+          path: |
+            TestResults
+            appium.log
+
+  collect:
+    needs: [android, ios]
+    # Collects what was taken even when one device failed.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    name: Collect screenshots
+    steps:
+      - name: Merge into one artifact
+        uses: actions/upload-artifact/merge@v4
+        with:
+          name: store-screenshots
+          pattern: store-screenshots-*
+          delete-merged: true
