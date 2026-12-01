@@ -304,5 +304,9 @@ platform :ios do
        "--app_identifier", BUNDLE_ID, "--metadata_path", target,
        "--use_live_version", "true", "--force", "true",
        "--api_key_path", ENV.fetch("ASC_KEY_PATH"))
+    # The repo is public: never keep App Review contact details or demo logins.
+    # Release notes come from the GitHub Release, not from these files.
+    FileUtils.rm_rf(File.join(target, "review_information"))
+    Dir.glob(File.join(target, "*", "release_notes.txt")).each { |f| FileUtils.rm_f(f) }
   end
 end

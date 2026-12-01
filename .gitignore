@@ -365,3 +365,6 @@ FodyWeavers.xsd
 fastlane/report.xml
 fastlane/README.md
 fastlane/test_output/
+
+# App Review contact details must never be committed (public repo)
+fastlane/metadata/ios/review_information/
