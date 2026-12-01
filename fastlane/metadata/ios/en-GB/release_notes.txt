@@ -1,0 +1,1 @@
+Screen should stay on when timing is active.
