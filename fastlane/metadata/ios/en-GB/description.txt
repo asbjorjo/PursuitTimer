@@ -1,0 +1,1 @@
+Provide visual feedback about pacing to athletes. Set a target interval time, with positive/negative deviation, and mark splits. The split time will display and the screen will change background colour to indicate at (green), below (yellow) or above (red) target.

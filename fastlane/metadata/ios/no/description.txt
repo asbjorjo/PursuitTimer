@@ -1,0 +1,1 @@
+Gir visuell tilbakemelding om tempo til utøvere. Sett ønsket splittid, med tillatt positvt/negativt avvik, og marker splitt ved passering. Tiden vil vises på skjermen og bakgrunnsfargen skifter for å indikere på (grønn), under (gul) eller over (rød) ønsket tid.
