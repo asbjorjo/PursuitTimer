@@ -183,6 +183,10 @@ jobs:
       && (needs.approve.result == 'success' || (needs.approve.result == 'skipped' && needs.prepare.outputs.publish != 'true'))
     runs-on: ubuntu-latest
     name: Play production
+    # Google Play allows one open edit per app: Play jobs take turns.
+    concurrency:
+      group: google-play-edit
+      cancel-in-progress: false
     permissions:
       contents: read
       actions: read

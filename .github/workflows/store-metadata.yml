@@ -17,6 +17,10 @@ jobs:
   pull:
     runs-on: ubuntu-latest
     name: Pull listings
+    # Google Play allows one open edit per app: Play jobs take turns.
+    concurrency:
+      group: google-play-edit
+      cancel-in-progress: false
     steps:
       - name: Checkout
         uses: actions/checkout@v4

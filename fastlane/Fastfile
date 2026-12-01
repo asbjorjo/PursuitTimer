@@ -62,15 +62,21 @@ def write_play_changelogs(metadata, languages, version_code)
   end
 end
 
+# The Play listing's languages, read in a short edit that is thrown away.
+# Google Play allows one open edit per app, so the store jobs also share a
+# concurrency group in the workflows.
 def play_listing_languages
-  metadata = File.join(Dir.mktmpdir("play"), "metadata")
-  download_from_play_store(
-    package_name: PACKAGE_NAME,
-    json_key: ENV.fetch("PLAY_JSON_KEY_PATH"),
-    metadata_path: metadata,
-    track: "internal"
+  require "supply"
+  require "supply/options"
+  Supply.config = FastlaneCore::Configuration.create(
+    Supply::Options.available_options,
+    { package_name: PACKAGE_NAME, json_key: ENV.fetch("PLAY_JSON_KEY_PATH") }
   )
-  Dir.children(metadata).select { |f| File.directory?(File.join(metadata, f)) }.sort
+  client = Supply::Client.make_from_config
+  client.begin_edit(package_name: PACKAGE_NAME)
+  languages = client.listings.map(&:language).sort
+  client.abort_current_edit
+  languages
 end
 
 platform :android do
@@ -82,18 +88,9 @@ platform :android do
     version_code = options[:version_code].to_s
     UI.user_error!("version_code is required") if version_code.empty?
 
-    # A path that does not exist yet: the download skips an existing folder.
-    metadata = File.join(Dir.mktmpdir("play"), "metadata")
-    # Only used to learn the listing's languages; nothing but changelogs is uploaded.
-    download_from_play_store(
-      package_name: PACKAGE_NAME,
-      json_key: ENV.fetch("PLAY_JSON_KEY_PATH"),
-      metadata_path: metadata,
-      track: "internal"
-    )
-
-    languages = Dir.children(metadata).select { |f| File.directory?(File.join(metadata, f)) }
+    languages = play_listing_languages
     UI.message("Play listing languages: #{languages.join(', ')}")
+    metadata = Dir.mktmpdir("play-beta")
     write_play_changelogs(metadata, languages, version_code)
 
     supply(

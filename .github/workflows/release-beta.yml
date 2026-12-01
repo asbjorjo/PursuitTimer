@@ -117,6 +117,10 @@ jobs:
     if: needs.prepare.outputs.found == 'true' && inputs.stores != 'ios'
     runs-on: ubuntu-latest
     name: Play open testing
+    # Google Play allows one open edit per app: Play jobs take turns.
+    concurrency:
+      group: google-play-edit
+      cancel-in-progress: false
     steps:
       - name: Checkout
         uses: actions/checkout@v4
