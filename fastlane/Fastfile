@@ -79,6 +79,29 @@ def play_listing_languages
   languages
 end
 
+# Checks that the build is on the track it is promoted from. Play keeps only the
+# newest release on a track, so a newer alpha (for example one still uploading
+# its iOS half, so not tagged yet) replaces it. A dry run skips with a warning;
+# a real run stops with an explanation.
+def on_play_track?(track, version_code, dry_run)
+  require "supply"
+  require "supply/options"
+  Supply.config = FastlaneCore::Configuration.create(
+    Supply::Options.available_options,
+    { package_name: PACKAGE_NAME, json_key: ENV.fetch("PLAY_JSON_KEY_PATH") }
+  )
+  client = Supply::Client.make_from_config
+  client.begin_edit(package_name: PACKAGE_NAME)
+  codes = (client.tracks(track).first&.releases || []).flat_map { |r| r.version_codes || [] }.map(&:to_s)
+  client.abort_current_edit
+  return true if codes.include?(version_code.to_s)
+  message = "Play #{track} holds #{codes.empty? ? 'nothing' : codes.join(', ')}, not #{version_code}. " \
+            "A newer build has probably replaced it; promote that one once its alpha run has finished."
+  UI.user_error!(message) unless dry_run
+  UI.important("Dry run skipped: #{message}")
+  false
+end
+
 platform :android do
   # Promotes a build from the internal testing track to open testing (beta) and
   # sets its "What's new" text in every language the Play listing has.
@@ -87,6 +110,7 @@ platform :android do
   lane :beta do |options|
     version_code = options[:version_code].to_s
     UI.user_error!("version_code is required") if version_code.empty?
+    next unless on_play_track?("internal", version_code, dry_run?(options))
 
     languages = play_listing_languages
     UI.message("Play listing languages: #{languages.join(', ')}")
@@ -120,6 +144,7 @@ platform :android do
   lane :release do |options|
     version_code = options[:version_code].to_s
     from_track = (options[:from_track] || "beta").to_s
+    next unless on_play_track?(from_track, version_code, dry_run?(options))
     UI.user_error!("version_code is required") if version_code.empty?
 
     languages = play_listing_languages
