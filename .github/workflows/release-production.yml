@@ -69,6 +69,7 @@ jobs:
       found: ${{ steps.version.outputs.found }}
       version: ${{ steps.version.outputs.version }}
       version_code: ${{ steps.version.outputs.version_code }}
+      track: ${{ steps.version.outputs.track }}
       sha: ${{ steps.version.outputs.sha }}
       shots: ${{ steps.shots.outputs.shots }}
       shots_run: ${{ steps.shots.outputs.run }}
@@ -95,9 +96,11 @@ jobs:
             # A dry run can check against the newest alpha instead.
             version=$(git tag -l 'alpha/*' --sort=-v:refname | head -n 1 | sed 's#^alpha/##')
             tag="alpha/$version"
+            echo "track=internal" >> "$GITHUB_OUTPUT"
             echo "::warning::No beta build yet; the dry run checks alpha $version instead."
           else
             tag="beta/$version"
+            echo "track=beta" >> "$GITHUB_OUTPUT"
           fi
           if [ -z "$version" ]; then
             echo "::warning::No build to check against; the dry run stops here."
@@ -218,6 +221,7 @@ jobs:
         env:
           PLAY_JSON: ${{ secrets.APPSTORE_SERVICE_ACCOUNT }}
           VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
+          FROM_TRACK: ${{ needs.prepare.outputs.track }}
           SHOTS: ${{ needs.prepare.outputs.shots }}
         run: |
           export PLAY_JSON_KEY_PATH="$RUNNER_TEMP/play.json"
@@ -225,7 +229,7 @@ jobs:
           export NOTES_EN="$(cat notes-en.txt)" NOTES_NO="$(cat notes-no.txt)"
           [ "$SHOTS" != "none" ] && export SCREENSHOTS="$RUNNER_TEMP/screenshots"
           dry_run=true; [ "$PUBLISH" = "true" ] && dry_run=false
-          bundle exec fastlane android release "version_code:$VERSION_CODE" "dry_run:$dry_run"
+          bundle exec fastlane android release "version_code:$VERSION_CODE" "from_track:$FROM_TRACK" "dry_run:$dry_run"
 
   ios:
     needs: [ prepare, screenshots, approve ]

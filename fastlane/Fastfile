@@ -115,9 +115,11 @@ platform :android do
   # With managed publishing on in Play Console, the approved release waits for
   # you to publish it (Publishing overview), together with the iOS release.
   # version_code: the Android version code
+  # from_track: the track it is on, beta unless a dry run checks an alpha build
   # dry_run: true validates everything with Google Play and commits nothing
   lane :release do |options|
     version_code = options[:version_code].to_s
+    from_track = (options[:from_track] || "beta").to_s
     UI.user_error!("version_code is required") if version_code.empty?
 
     languages = play_listing_languages
@@ -146,7 +148,7 @@ platform :android do
     supply(
       package_name: PACKAGE_NAME,
       json_key: ENV.fetch("PLAY_JSON_KEY_PATH"),
-      track: "beta",
+      track: from_track,
       track_promote_to: "production",
       version_code: version_code,
       track_promote_release_status: "completed",
