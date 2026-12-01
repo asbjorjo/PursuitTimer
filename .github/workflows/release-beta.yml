@@ -1,0 +1,213 @@
+name: Release Beta
+
+# Beta track: promotes a build that already reached alpha (tag alpha/<version>)
+# to open testing, without rebuilding it. Play moves it from internal testing to
+# the beta track; TestFlight gives it to the external group and submits it for
+# Beta App Review (about a day, first build of each version only). Both stores
+# email you when the build is live. Release notes come from the GitHub Release
+# named v<version>, draft or published, or from GitHub's generated notes.
+#
+# Only promotes on a manual run on master with dry_run off. Pull requests that
+# change this workflow or the lanes run it as a dry run: Play validates the
+# change without committing it, and Apple only checks the build and group exist.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to promote, for example 1.6.42 (empty = newest alpha)
+        required: false
+      stores:
+        description: Stores to promote in
+        type: choice
+        options: [ both, android, ios ]
+        default: both
+      notes:
+        description: Release notes (empty = from the GitHub Release v<version>)
+        required: false
+      dry_run:
+        description: Check only, promote nothing
+        type: boolean
+        default: false
+  pull_request:
+    branches: [ master ]
+    paths:
+      - .github/workflows/release-beta.yml
+      - .github/scripts/release-notes.py
+      - fastlane/**
+      - Gemfile
+      - Gemfile.lock
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-beta-${{ github.event.pull_request.number || 'promote' }}
+  cancel-in-progress: false
+
+env:
+  # 'true' only for a manual run on master with dry_run off.
+  PUBLISH: ${{ github.ref == 'refs/heads/master' && github.event_name == 'workflow_dispatch' && !inputs.dry_run }}
+  TESTFLIGHT_EXTERNAL_GROUP: ${{ vars.TESTFLIGHT_EXTERNAL_GROUP || 'Public beta' }}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    name: Version and notes
+    # Reading draft releases and generating notes need write access.
+    permissions:
+      contents: write
+    outputs:
+      found: ${{ steps.version.outputs.found }}
+      version: ${{ steps.version.outputs.version }}
+      version_code: ${{ steps.version.outputs.version_code }}
+      sha: ${{ steps.version.outputs.sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Find the alpha build
+        id: version
+        env:
+          REQUESTED: ${{ inputs.version }}
+        run: |
+          version="${REQUESTED#v}"
+          if [ -z "$version" ]; then
+            version=$(git tag -l 'alpha/*' --sort=-v:refname | head -n 1 | sed 's#^alpha/##')
+          fi
+          if [ -z "$version" ] || ! git rev-parse -q --verify "refs/tags/alpha/$version" >/dev/null; then
+            if [ "$PUBLISH" = "true" ]; then
+              echo "::error::No alpha/$version tag: only builds that reached alpha can be promoted."
+              exit 1
+            fi
+            echo "::warning::No alpha build to check against yet; the dry run stops here."
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          IFS=. read -r major minor height <<< "$version"
+          {
+            echo "found=true"
+            echo "version=$version"
+            echo "version_code=$(( (major << 24) + (minor << 16) + height ))"
+            echo "sha=$(git rev-list -n 1 "refs/tags/alpha/$version")"
+          } >> "$GITHUB_OUTPUT"
+          echo "Promoting $version (Android version code $(( (major << 24) + (minor << 16) + height ))), publish=$PUBLISH" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Release notes
+        if: steps.version.outputs.found == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}
+          VERSION: ${{ steps.version.outputs.version }}
+          SHA: ${{ steps.version.outputs.sha }}
+        run: |
+          if [ -n "$NOTES" ]; then
+            body="$NOTES"
+          else
+            body=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+              --jq ".[] | select(.tag_name == \"v$VERSION\") | .body" | head -c 20000)
+          fi
+          if [ -z "$body" ]; then
+            previous=$(git tag -l 'beta/*' --sort=-v:refname | head -n 1)
+            args=(-f "tag_name=v$VERSION" -f "target_commitish=$SHA")
+            [ -n "$previous" ] && args+=(-f "previous_tag_name=$previous")
+            body=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" "${args[@]}" --jq .body)
+            echo "::notice::No GitHub Release v$VERSION; using generated notes."
+          fi
+          printf '%s' "$body" | python3 .github/scripts/release-notes.py
+          { echo '### Release notes (English)'; cat notes-en.txt; echo; echo '### Norsk'; cat notes-no.txt; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the notes
+        if: steps.version.outputs.found == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: beta-notes
+          path: notes-*.txt
+
+  android:
+    needs: prepare
+    if: needs.prepare.outputs.found == 'true' && inputs.stores != 'ios'
+    runs-on: ubuntu-latest
+    name: Play open testing
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Get the notes
+        uses: actions/download-artifact@v4
+        with:
+          name: beta-notes
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - name: Promote internal to beta
+        env:
+          PLAY_JSON: ${{ secrets.APPSTORE_SERVICE_ACCOUNT }}
+          VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
+        run: |
+          export PLAY_JSON_KEY_PATH="$RUNNER_TEMP/play.json"
+          printf '%s' "$PLAY_JSON" > "$PLAY_JSON_KEY_PATH"
+          export NOTES_EN="$(cat notes-en.txt)" NOTES_NO="$(cat notes-no.txt)"
+          dry_run=true; [ "$PUBLISH" = "true" ] && dry_run=false
+          bundle exec fastlane android beta "version_code:$VERSION_CODE" "dry_run:$dry_run"
+
+  ios:
+    needs: prepare
+    if: needs.prepare.outputs.found == 'true' && inputs.stores != 'android'
+    runs-on: ubuntu-latest
+    name: TestFlight external
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Get the notes
+        uses: actions/download-artifact@v4
+        with:
+          name: beta-notes
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - name: Give the build to external testers
+        env:
+          ASC_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          export NOTES_EN="$(cat notes-en.txt)" NOTES_NO="$(cat notes-no.txt)"
+          dry_run=true; [ "$PUBLISH" = "true" ] && dry_run=false
+          bundle exec fastlane ios beta "version:$VERSION" "group:$TESTFLIGHT_EXTERNAL_GROUP" "dry_run:$dry_run"
+
+  # Marks the commit as promoted to beta, so the release run can find it.
+  tag:
+    needs: [ prepare, android, ios ]
+    if: >-
+      always() && needs.prepare.outputs.found == 'true'
+      && github.ref == 'refs/heads/master' && github.event_name == 'workflow_dispatch' && !inputs.dry_run
+      && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    runs-on: ubuntu-latest
+    name: Tag beta
+    permissions:
+      contents: write
+    steps:
+      - name: Tag the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: beta/${{ needs.prepare.outputs.version }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            echo "$TAG already exists"
+          else
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$SHA"
+          fi
