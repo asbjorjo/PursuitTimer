@@ -17,3 +17,7 @@ dotnet test --project PursuitTimer.Tests
 The Tests workflow runs them on every pull request and push to master. It publishes nothing.
 
 The Android UI tests run on an emulator through the UI Tests workflow, which you start by hand from the Actions tab.
+
+## Releasing
+
+See [RELEASING.md](RELEASING.md) for the alpha, beta and release tracks.
