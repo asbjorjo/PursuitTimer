@@ -1,0 +1,137 @@
+name: Release Go Live
+
+# Release track, step 2 of 2: start this once both stores have approved the
+# version Release Production submitted. Releases the App Store version that is
+# waiting for a manual release, and publishes the GitHub Release v<version>
+# (your draft if there is one, otherwise with generated notes), tagging the
+# commit. Play's managed publishing has no API: the run's summary links to
+# Play Console, where one click on Publish sends the Android release out.
+#
+# Only releases on a manual run on master with dry_run off. Pull requests that
+# change this workflow run a dry run that only reports what is waiting.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, for example 1.6.61 (empty = newest beta)
+        required: false
+      stores:
+        description: Stores to release in
+        type: choice
+        options: [ both, android, ios ]
+        default: both
+      dry_run:
+        description: Check only, release nothing
+        type: boolean
+        default: false
+  pull_request:
+    branches: [ master ]
+    paths:
+      - .github/workflows/release-golive.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-golive-${{ github.event.pull_request.number || 'golive' }}
+  cancel-in-progress: false
+
+env:
+  PUBLISH: ${{ github.ref == 'refs/heads/master' && github.event_name == 'workflow_dispatch' && !inputs.dry_run }}
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    name: Version
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      sha: ${{ steps.version.outputs.sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Find the version
+        id: version
+        env:
+          REQUESTED: ${{ inputs.version }}
+        run: |
+          version="${REQUESTED#v}"
+          [ -z "$version" ] && version=$(git tag -l 'beta/*' --sort=-v:refname | head -n 1 | sed 's#^beta/##')
+          if [ -n "$version" ] && git rev-parse -q --verify "refs/tags/beta/$version" >/dev/null; then
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+            echo "sha=$(git rev-list -n 1 "refs/tags/beta/$version")" >> "$GITHUB_OUTPUT"
+            echo "Going live with $version, publish=$PUBLISH" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$PUBLISH" = "true" ]; then
+            echo "::error::No beta/$version tag: only a version that went through beta can go live."
+            exit 1
+          else
+            echo "::warning::No beta version yet; the dry run reports whatever is waiting."
+          fi
+
+  ios:
+    needs: version
+    if: inputs.stores != 'android'
+    runs-on: ubuntu-latest
+    name: App Store release
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - name: Release the waiting version
+        # A pull request's dry run can find nothing waiting; that is not a failure.
+        continue-on-error: ${{ github.event_name == 'pull_request' }}
+        env:
+          ASC_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          dry_run=true; [ "$PUBLISH" = "true" ] && dry_run=false
+          bundle exec fastlane ios golive "version:$VERSION" "dry_run:$dry_run"
+
+  android:
+    needs: version
+    if: inputs.stores != 'ios'
+    runs-on: ubuntu-latest
+    name: Play publish
+    steps:
+      - name: Point to Play Console
+        run: |
+          {
+            echo "### Android: publish in Play Console"
+            echo "Managed publishing has no API. Open [Play Console](https://play.google.com/console), choose PursuitTimer, go to **Publishing overview**, and press **Publish changes** once the production release shows as approved."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  github-release:
+    needs: [ version, ios, android ]
+    if: >-
+      always() && needs.version.result == 'success' && github.ref == 'refs/heads/master' && github.event_name == 'workflow_dispatch' && !inputs.dry_run
+      && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    runs-on: ubuntu-latest
+    name: GitHub Release
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          version: ${{ needs.version.outputs.version }}
+          sha: ${{ needs.version.outputs.sha }}
+        run: |
+          tag="v$version"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.tag_name == \"$tag\") | .id" | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -F draft=false -f "target_commitish=$sha" --jq .html_url
+          else
+            gh api "repos/$GITHUB_REPOSITORY/releases" -f "tag_name=$tag" -f "target_commitish=$sha" \
+              -f "name=$version" -F generate_release_notes=true --jq .html_url
+          fi

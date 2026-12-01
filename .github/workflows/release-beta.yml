@@ -34,6 +34,7 @@ on:
     paths:
       - .github/workflows/release-beta.yml
       - .github/scripts/release-notes.py
+      - .github/actions/release-notes/**
       - fastlane/**
       - Gemfile
       - Gemfile.lock
@@ -97,27 +98,12 @@ jobs:
 
       - name: Release notes
         if: steps.version.outputs.found == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          NOTES: ${{ inputs.notes }}
-          VERSION: ${{ steps.version.outputs.version }}
-          SHA: ${{ steps.version.outputs.sha }}
-        run: |
-          if [ -n "$NOTES" ]; then
-            body="$NOTES"
-          else
-            body=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-              --jq ".[] | select(.tag_name == \"v$VERSION\") | .body" | head -c 20000)
-          fi
-          if [ -z "$body" ]; then
-            previous=$(git tag -l 'beta/*' --sort=-v:refname | head -n 1)
-            args=(-f "tag_name=v$VERSION" -f "target_commitish=$SHA")
-            [ -n "$previous" ] && args+=(-f "previous_tag_name=$previous")
-            body=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" "${args[@]}" --jq .body)
-            echo "::notice::No GitHub Release v$VERSION; using generated notes."
-          fi
-          printf '%s' "$body" | python3 .github/scripts/release-notes.py
-          { echo '### Release notes (English)'; cat notes-en.txt; echo; echo '### Norsk'; cat notes-no.txt; } >> "$GITHUB_STEP_SUMMARY"
+        uses: ./.github/actions/release-notes
+        with:
+          version: ${{ steps.version.outputs.version }}
+          sha: ${{ steps.version.outputs.sha }}
+          notes: ${{ inputs.notes }}
+          previous-tags: beta/*
 
       - name: Keep the notes
         if: steps.version.outputs.found == 'true'
@@ -131,6 +117,10 @@ jobs:
     if: needs.prepare.outputs.found == 'true' && inputs.stores != 'ios'
     runs-on: ubuntu-latest
     name: Play open testing
+    # Google Play allows one open edit per app: Play jobs take turns.
+    concurrency:
+      group: google-play-edit
+      cancel-in-progress: false
     steps:
       - name: Checkout
         uses: actions/checkout@v4

@@ -9,6 +9,13 @@ name: Store Screenshots
 
 on:
   workflow_dispatch:
+  # Called by Release Production with the commit being released.
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to take the screenshots from
+        type: string
+        required: true
   # Any base branch, so a pull request stacked on another one runs it too.
   pull_request:
     paths:
@@ -40,6 +47,17 @@ jobs:
         with:
           # Nerdbank.GitVersioning needs the history.
           fetch-depth: 0
+
+      # Release Production passes the commit it releases. Only commits that are
+      # on master are built, so a caller can't run code from elsewhere here.
+      - name: Use the released commit
+        if: inputs.ref != ''
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          git fetch --no-tags origin master
+          git merge-base --is-ancestor "$REF" origin/master || { echo "::error::$REF is not on master"; exit 1; }
+          git checkout --detach "$REF"
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -94,6 +112,17 @@ jobs:
         with:
           # Nerdbank.GitVersioning needs the history to build the UI tests too.
           fetch-depth: 0
+
+      # Release Production passes the commit it releases. Only commits that are
+      # on master are built, so a caller can't run code from elsewhere here.
+      - name: Use the released commit
+        if: inputs.ref != ''
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          git fetch --no-tags origin master
+          git merge-base --is-ancestor "$REF" origin/master || { echo "::error::$REF is not on master"; exit 1; }
+          git checkout --detach "$REF"
 
       - name: Get the APK
         uses: actions/download-artifact@v4
@@ -177,6 +206,17 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      # Release Production passes the commit it releases. Only commits that are
+      # on master are built, so a caller can't run code from elsewhere here.
+      - name: Use the released commit
+        if: inputs.ref != ''
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          git fetch --no-tags origin master
+          git merge-base --is-ancestor "$REF" origin/master || { echo "::error::$REF is not on master"; exit 1; }
+          git checkout --detach "$REF"
 
       - name: Setup Xcode
         uses: maxim-lobanov/setup-xcode@v1

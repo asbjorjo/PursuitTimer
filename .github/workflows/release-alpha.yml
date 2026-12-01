@@ -88,6 +88,11 @@ jobs:
     needs: [ version, unit-tests ]
     runs-on: windows-2022
     name: Android
+    # Google Play allows one open edit per app: Play jobs take turns. Dry runs
+    # on pull requests upload nothing, so they don't wait.
+    concurrency:
+      group: ${{ github.event_name != 'pull_request' && 'google-play-edit' || format('alpha-dry-{0}', github.run_id) }}
+      cancel-in-progress: false
     steps:
       - name: Checkout
         uses: actions/checkout@v4
