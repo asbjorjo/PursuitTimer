@@ -361,3 +361,7 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# fastlane run output
+fastlane/report.xml
+fastlane/README.md
+fastlane/test_output/
