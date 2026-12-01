@@ -12,7 +12,7 @@ public partial class TimingPage : ContentPage
 		InitializeComponent();
 
         // Native views exist from here on, so the texts can be measured if they could not be before.
-        Loaded += (_, _) => FitText(TimingArea.Width, TimingArea.Height);
+        Loaded += (_, _) => FitText(Timing.Width, Timing.Height);
 	}
 
     protected override void OnBindingContextChanged()
@@ -20,9 +20,9 @@ public partial class TimingPage : ContentPage
         model.InitSession();
     }
 
-    private void OnTimingAreaSizeChanged(object sender, EventArgs e)
+    private void OnTimingSizeChanged(object sender, EventArgs e)
     {
-        FitText(TimingArea.Width, TimingArea.Height);
+        FitText(Timing.Width, Timing.Height);
     }
 
     private void FitText(double width, double height)

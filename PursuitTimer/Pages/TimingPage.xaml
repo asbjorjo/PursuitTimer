@@ -11,9 +11,11 @@
         <pageModels:TimingPageModel/>
     </ContentPage.BindingContext>
 
-    <!-- The text is fitted to this grid, not the page: the page runs edge to edge
-         since .NET 10, and the grid keeps clear of the notch and the home indicator. -->
-    <Grid x:Name="TimingArea" AutomationId="TimingArea" SizeChanged="OnTimingAreaSizeChanged">
+    <!-- The page and this grid run edge to edge since .NET 10, but the grid lays its
+         children out clear of the notch and the home indicator. So the grid carries
+         the colour, to fill the whole screen, and the text is fitted to the label,
+         which is the area the text actually gets. -->
+    <Grid AutomationId="TimingArea" BackgroundColor="{Binding TimingColor}">
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
@@ -21,6 +23,7 @@
             <TapGestureRecognizer Command="{Binding SplitCommand}"/>
         </Grid.GestureRecognizers>
         <Label
+            x:Name="Timing"
             AutomationId="TimingText"
             BackgroundColor="{Binding TimingColor}"
             FontAttributes="Bold"
@@ -28,7 +31,8 @@
             Text="{Binding TimingText}"
             TextColor="{Binding TextColor}"
             HorizontalTextAlignment="Center"
-            VerticalTextAlignment="Center"/>
+            VerticalTextAlignment="Center"
+            SizeChanged="OnTimingSizeChanged"/>
         <!-- Measures the timing texts at a known font size, so the timing text can be
              sized to fit. Never seen: it is transparent and empty except while measuring. -->
         <Label
