@@ -1,6 +1,7 @@
 name: Pull Store Metadata
 
-# Downloads the store listing text (descriptions, keywords, URLs; no images)
+# Downloads the store listing text (descriptions, keywords, URLs; no images,
+# no App Review contact details)
 # from Play and the live App Store version into fastlane/metadata, and opens a
 # pull request with it. Run it once to move the listings into the repo, and
 # again if you ever edit a listing in a console. Release Production uploads
@@ -48,6 +49,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Never commit App Review contact details (name, email, phone, demo login).
+          rm -rf fastlane/metadata/ios/review_information
           git add fastlane/metadata
           if git diff --cached --quiet; then
             echo "Listings in the repo already match the stores." >> "$GITHUB_STEP_SUMMARY"
