@@ -53,6 +53,40 @@ def connect_app
   app
 end
 
+# Listing text both stores share lives in fastlane/metadata/shared/<en|no>/.
+# Each field maps to the store's own file name; the release lanes copy it in,
+# over anything in the store folders. name.txt is shared only if it exists there.
+SHARED = File.join(REPO_METADATA, "shared")
+SHARED_FIELDS = {
+  "name" => { play: "title", ios: "name", limit: 30 },
+  "subtitle" => { play: "short_description", ios: "subtitle", limit: 30 },
+  "description" => { play: "full_description", ios: "description", limit: 4000 },
+  "privacy_url" => { ios: "privacy_url" },
+  "support_url" => { ios: "support_url" },
+  "marketing_url" => { ios: "marketing_url" }
+}.freeze
+
+def shared_language(language)
+  norwegian?(language) ? "no" : "en"
+end
+
+# Writes the shared fields for one store language into dir.
+def apply_shared(dir, store, language)
+  source = File.join(SHARED, shared_language(language))
+  return unless File.directory?(source)
+  FileUtils.mkdir_p(dir)
+  SHARED_FIELDS.each do |field, spec|
+    next unless spec[store]
+    file = File.join(source, "#{field}.txt")
+    next unless File.exist?(file)
+    text = File.read(file, encoding: "UTF-8").chomp
+    if spec[:limit] && text.length > spec[:limit]
+      UI.user_error!("#{file} is #{text.length} characters; the limit is #{spec[:limit]}")
+    end
+    File.write(File.join(dir, "#{spec[store]}.txt"), text)
+  end
+end
+
 # Play allows 500 characters of release notes per language.
 def write_play_changelogs(metadata, languages, version_code)
   languages.each do |language|
@@ -100,6 +134,39 @@ def on_play_track?(track, version_code, dry_run)
   UI.user_error!(message) unless dry_run
   UI.important("Dry run skipped: #{message}")
   false
+end
+
+# After both pull_metadata lanes: moves the fields both stores share out of the
+# store folders into fastlane/metadata/shared, taking the App Store's text, and
+# reports where Play's text was different (the next release replaces it).
+lane :split_metadata do
+  share_name = Dir.glob(File.join(SHARED, "*", "name.txt")).any?
+  fields = SHARED_FIELDS.reject { |field, _| field == "name" && !share_name }
+  differences = []
+  Dir.glob(File.join(REPO_METADATA, "ios", "*")).select { |d| File.directory?(d) && File.basename(d) != "review_information" }.each do |dir|
+    target = File.join(SHARED, shared_language(File.basename(dir)))
+    FileUtils.mkdir_p(target)
+    fields.each do |field, spec|
+      file = File.join(dir, "#{spec[:ios]}.txt")
+      next unless File.exist?(file)
+      FileUtils.mv(file, File.join(target, "#{field}.txt"))
+    end
+  end
+  Dir.glob(File.join(REPO_METADATA, "android", "*")).select { |d| File.directory?(d) }.each do |dir|
+    language = File.basename(dir)
+    fields.each do |field, spec|
+      next unless spec[:play]
+      file = File.join(dir, "#{spec[:play]}.txt")
+      next unless File.exist?(file)
+      shared = File.join(SHARED, shared_language(language), "#{field}.txt")
+      if File.exist?(shared) && File.read(file).strip != File.read(shared).strip
+        differences << "Play #{language} #{spec[:play]}"
+      end
+      FileUtils.rm_f(file)
+    end
+  end
+  File.write(File.join(REPO_METADATA, "differences.txt"), differences.join("\n")) unless differences.empty?
+  UI.important("Play text that differs from the shared text: #{differences.join(', ')}") unless differences.empty?
 end
 
 platform :android do
@@ -151,11 +218,12 @@ platform :android do
     UI.message("Play listing languages: #{languages.join(', ')}")
     metadata = Dir.mktmpdir("play-release")
     repo = File.join(REPO_METADATA, "android")
-    has_text = File.directory?(repo)
+    has_text = File.directory?(repo) || File.directory?(SHARED)
     languages.each do |language|
       FileUtils.mkdir_p(File.join(metadata, language))
       source = File.join(repo, language)
       Dir.glob(File.join(source, "*.txt")).each { |f| FileUtils.cp(f, File.join(metadata, language)) } if File.directory?(source)
+      apply_shared(File.join(metadata, language), :play, language)
     end
     write_play_changelogs(metadata, languages, version_code)
 
@@ -261,6 +329,7 @@ platform :ios do
     metadata = Dir.mktmpdir("appstore-metadata")
     repo = File.join(REPO_METADATA, "ios")
     FileUtils.cp_r(Dir.glob(File.join(repo, "*")), metadata) if File.directory?(repo)
+    locales.each { |locale| apply_shared(File.join(metadata, locale), :ios, locale) }
 
     shots = screenshots_dir("appstore")
     screenshots = nil
