@@ -1,12 +1,12 @@
 # Releasing PursuitTimer
 
-Every merge to master is built once and goes to open beta testers. A release
-promotes that same build to the stores' production listings, and only after you
+Pull requests can be tried as alphas before merging. Every merge to master is
+built once and goes to open beta testers. A release promotes that same build to the stores' production listings, and only after you
 approve it.
 
 | Track | Play | Apple | How it gets there |
 | --- | --- | --- | --- |
-| Alpha (internal) | Internal testing | TestFlight internal group | Being reworked: soon from pull requests, with your approval per store |
+| Alpha (internal) | Internal app sharing link | TestFlight internal group | From a pull request, after you approve each store |
 | Beta (open) | Open testing (`beta`) | TestFlight internal group and *Public beta* | Automatically, on every merge to master |
 | Release | Production | App Store | **Release Production**, then **Release Go Live** |
 
@@ -17,6 +17,23 @@ release knows which build to take. To start 1.7, change `version` in
 
 All runs are under **Actions** in GitHub. Each has a `dry_run` box that checks
 everything with the stores and changes nothing.
+
+## Alpha
+
+Open a pull request. **Release Alpha** runs the unit tests, then waits with two
+jobs, **Alpha Play** and **Alpha TestFlight**. In the PR's checks, open the run
+and use **Review deployments** to approve one store or both; nothing is built
+until you do. A newer push to the PR cancels a run that is still waiting.
+
+- **Play:** the build goes to internal app sharing, and the run posts its install
+  link on the PR. Testers open the link on a device where internal app sharing
+  is turned on (Play Store app → Settings → About → tap *Play Store version*
+  seven times to enable developer options, then turn on *Internal app sharing*).
+- **Apple:** the build goes to TestFlight with build number `0.<PR>.<run>`, and
+  the internal group gets it once Apple has processed it.
+
+Alpha builds are never promoted; merging builds the beta again from master.
+Pull requests from forks don't get alphas.
 
 ## Beta
 
@@ -93,7 +110,10 @@ where the two stores' text differs, so you can choose which to keep.
 
 ## One-time setup
 
-- GitHub **Settings → Environments → `production`** with you as required reviewer.
+- GitHub **Settings → Environments**: `production`, `alpha-play` and
+  `alpha-testflight`, each with you as required reviewer.
+- Play Console **Setup → Internal app sharing**: allow the uploads and add the
+  testers who may download them.
 - Play Console **Publishing overview → Managed publishing** turned on.
 - TestFlight: internal group with automatic distribution, external group
   *Public beta* (or set the repository variable `TESTFLIGHT_EXTERNAL_GROUP`),
