@@ -12,7 +12,7 @@ namespace PursuitTimer.Helpers;
 /// </summary>
 public static class LiveHelper
 {
-    // VeloTime's development environment, from its app developer guide. Production comes later.
+    // VeloTime's development environment, from its app developer guide. Production URLs come in milestone 3.
     private static readonly Uri Issuer = new("https://auth.development.veloti.me/realms/velotime");
     private static readonly Uri StatisticsApi = new("https://api.development.veloti.me/api/statistics/");
     private static readonly Uri FacilitiesApi = new("https://api.development.veloti.me/api/facilities/");
