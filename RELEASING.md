@@ -38,6 +38,9 @@ Pull requests from forks don't get alphas.
 ## Beta
 
 Merge to master. Merge only what you are happy to show public testers.
+Merges that only change CI (`.github/`), the store lanes and listing text
+(`fastlane/`), tests or docs don't make a beta; the next app change ships them
+along. Run **Release Beta** by hand to make one anyway.
 
 **Release Beta** runs the unit tests, builds the signed apps, uploads Android to
 Play open testing and iOS to TestFlight, and tags `beta/<version>`. Play reviews
