@@ -273,4 +273,67 @@
   <data name="Done" xml:space="preserve">
     <value>Ferdig</value>
   </data>
+  <data name="SectionLive" xml:space="preserve">
+    <value>Live-tidtaking</value>
+  </data>
+  <data name="LiveTiming" xml:space="preserve">
+    <value>Live fra VeloTime</value>
+  </data>
+  <data name="LiveSignInPrompt" xml:space="preserve">
+    <value>VeloTime-konto</value>
+  </data>
+  <data name="LiveSignIn" xml:space="preserve">
+    <value>Logg inn</value>
+  </data>
+  <data name="LiveSignOut" xml:space="preserve">
+    <value>Logg ut</value>
+  </data>
+  <data name="LiveSignedInAs" xml:space="preserve">
+    <value>Logget inn som {0}</value>
+  </data>
+  <data name="LiveSignInFailed" xml:space="preserve">
+    <value>Innloggingen på VeloTime mislyktes. Prøv igjen.</value>
+  </data>
+  <data name="LiveRider" xml:space="preserve">
+    <value>Rytter</value>
+  </data>
+  <data name="LiveRiderMe" xml:space="preserve">
+    <value>Meg</value>
+  </data>
+  <data name="LiveSplits" xml:space="preserve">
+    <value>Mellomtider</value>
+  </data>
+  <data name="LiveSplitPursuitLines" xml:space="preserve">
+    <value>Grønn og rød linje</value>
+  </data>
+  <data name="LiveSplitGreenLineLaps" xml:space="preserve">
+    <value>Runder ved grønn linje</value>
+  </data>
+  <data name="LiveSplitEveryPoint" xml:space="preserve">
+    <value>Alle tidspunkter</value>
+  </data>
+  <data name="LiveHint" xml:space="preserve">
+    <value>Mellomtidene kommer fra banens tidtakingssløyfer i stedet for trykk. Trenere kan følge ryttere som har invitert dem på VeloTime.</value>
+  </data>
+  <data name="LiveWaiting" xml:space="preserve">
+    <value>Klar</value>
+  </data>
+  <data name="LiveConnecting" xml:space="preserve">
+    <value>Live · kobler til</value>
+  </data>
+  <data name="LiveConnected" xml:space="preserve">
+    <value>Live</value>
+  </data>
+  <data name="LiveReconnecting" xml:space="preserve">
+    <value>Live · kobler til igjen</value>
+  </data>
+  <data name="LiveSignInNeeded" xml:space="preserve">
+    <value>Logg inn på VeloTime under Sett Mål</value>
+  </data>
+  <data name="LiveNotAllowed" xml:space="preserve">
+    <value>Ingen tilgang til denne rytteren</value>
+  </data>
+  <data name="LiveStopped" xml:space="preserve">
+    <value>Live · pause</value>
+  </data>
 </root>

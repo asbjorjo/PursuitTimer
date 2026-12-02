@@ -51,5 +51,19 @@
 			</array>
 		</dict>
 	</dict>
+	<!-- VeloTime sign-in returns to me.veloti.pursuittimer://auth. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>me.veloti.pursuittimer</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>me.veloti.pursuittimer</string>
+			</array>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+		</dict>
+	</array>
 </dict>
 </plist>

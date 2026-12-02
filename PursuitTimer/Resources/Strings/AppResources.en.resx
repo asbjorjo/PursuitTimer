@@ -273,4 +273,67 @@
   <data name="Done" xml:space="preserve">
     <value>Done</value>
   </data>
+  <data name="SectionLive" xml:space="preserve">
+    <value>Live timing</value>
+  </data>
+  <data name="LiveTiming" xml:space="preserve">
+    <value>Live from VeloTime</value>
+  </data>
+  <data name="LiveSignInPrompt" xml:space="preserve">
+    <value>VeloTime account</value>
+  </data>
+  <data name="LiveSignIn" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="LiveSignOut" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="LiveSignedInAs" xml:space="preserve">
+    <value>Signed in as {0}</value>
+  </data>
+  <data name="LiveSignInFailed" xml:space="preserve">
+    <value>Signing in to VeloTime failed. Try again.</value>
+  </data>
+  <data name="LiveRider" xml:space="preserve">
+    <value>Rider</value>
+  </data>
+  <data name="LiveRiderMe" xml:space="preserve">
+    <value>Me</value>
+  </data>
+  <data name="LiveSplits" xml:space="preserve">
+    <value>Splits</value>
+  </data>
+  <data name="LiveSplitPursuitLines" xml:space="preserve">
+    <value>Green and red line</value>
+  </data>
+  <data name="LiveSplitGreenLineLaps" xml:space="preserve">
+    <value>Laps at the green line</value>
+  </data>
+  <data name="LiveSplitEveryPoint" xml:space="preserve">
+    <value>Every timing point</value>
+  </data>
+  <data name="LiveHint" xml:space="preserve">
+    <value>Splits come from the track's timing loops instead of taps. Coaches can follow riders who invited them on VeloTime.</value>
+  </data>
+  <data name="LiveWaiting" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+  <data name="LiveConnecting" xml:space="preserve">
+    <value>Live · connecting</value>
+  </data>
+  <data name="LiveConnected" xml:space="preserve">
+    <value>Live</value>
+  </data>
+  <data name="LiveReconnecting" xml:space="preserve">
+    <value>Live · reconnecting</value>
+  </data>
+  <data name="LiveSignInNeeded" xml:space="preserve">
+    <value>Sign in to VeloTime in Settings</value>
+  </data>
+  <data name="LiveNotAllowed" xml:space="preserve">
+    <value>No access to this rider</value>
+  </data>
+  <data name="LiveStopped" xml:space="preserve">
+    <value>Live · paused</value>
+  </data>
 </root>
