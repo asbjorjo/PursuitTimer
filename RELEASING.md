@@ -33,7 +33,9 @@ until you do. A newer push to the PR cancels a run that is still waiting.
   the internal group gets it once Apple has processed it.
 
 Alpha builds are never promoted; merging builds the beta again from master.
-Pull requests from forks don't get alphas.
+Pull requests from forks and from Claude's branches (`claude/*`) don't get
+alphas. If `alpha-play` or `alpha-testflight` is missing or has no required
+reviewer, no alpha is built at all.
 
 ## Beta
 

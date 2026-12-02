@@ -13,8 +13,10 @@ name: Release Alpha
 #   build number is 0.<PR>.<run>, which can't clash with master's 1.6.<height>.
 #
 # A newer push to the same PR cancels the run still waiting, so approvals don't
-# pile up. Pull requests from forks get no secrets and are skipped. Alpha builds
-# are never promoted: beta builds again from master (Release Beta).
+# pile up. Skipped: pull requests from forks (no secrets) and Claude's own
+# branches (claude/*). Fail-safe: unless both environments exist and require a
+# reviewer, nothing is built or uploaded. Alpha builds are never promoted: beta
+# builds again from master (Release Beta).
 
 on:
   pull_request:
@@ -38,10 +40,16 @@ env:
 
 jobs:
   version:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository
+      && !startsWith(github.head_ref, 'claude/')
     runs-on: ubuntu-latest
     name: Version
+    permissions:
+      contents: read
+      actions: read
     outputs:
+      gated: ${{ steps.gate.outputs.gated }}
       simple: ${{ steps.nbgv.outputs.SimpleVersion }}
       build_number: ${{ steps.build.outputs.number }}
     steps:
@@ -59,6 +67,24 @@ jobs:
         uses: dotnet/nbgv@master
         id: nbgv
 
+      # Without a required reviewer, GitHub would run the store jobs straight
+      # away. Fail closed: no protected environments, no alpha.
+      - name: Check that each store needs approval
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gated=true
+          for env in alpha-play alpha-testflight; do
+            reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/$env" \
+              --jq '[.protection_rules[]? | select(.type == "required_reviewers")] | length' 2>/dev/null || echo 0)
+            if [ "${reviewers:-0}" -lt 1 ]; then
+              echo "::warning::Environment $env is missing or has no required reviewer; no alpha is built."
+              gated=false
+            fi
+          done
+          echo "gated=$gated" >> "$GITHUB_OUTPUT"
+
       - name: Build number
         id: build
         env:
@@ -70,7 +96,9 @@ jobs:
           echo "Alpha $VERSION for PR #$PR, iOS build number $number" >> "$GITHUB_STEP_SUMMARY"
 
   unit-tests:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository
+      && !startsWith(github.head_ref, 'claude/')
     runs-on: ubuntu-latest
     name: Unit Tests
     steps:
@@ -91,6 +119,7 @@ jobs:
     needs: [ version, unit-tests ]
     runs-on: windows-2022
     name: Alpha Play
+    if: needs.version.outputs.gated == 'true'
     environment: alpha-play
     steps:
       - name: Checkout
@@ -159,6 +188,7 @@ jobs:
     needs: [ version, unit-tests ]
     runs-on: xcode-27
     name: Alpha TestFlight
+    if: needs.version.outputs.gated == 'true'
     environment: alpha-testflight
     steps:
       - name: Checkout
