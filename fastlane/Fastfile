@@ -170,6 +170,25 @@ lane :split_metadata do
 end
 
 platform :android do
+  # Uploads an alpha AAB to internal app sharing, which gives it its own install
+  # link and doesn't need a unique version code.
+  # aab: path to the signed AAB
+  # link_file: where to write the install link
+  lane :alpha do |options|
+    aab = options[:aab].to_s
+    link_file = options[:link_file].to_s
+    UI.user_error!("aab is required") if aab.empty? || !File.file?(aab)
+    UI.user_error!("link_file is required") if link_file.empty?
+
+    link = upload_to_play_store_internal_app_sharing(
+      package_name: PACKAGE_NAME,
+      json_key: ENV.fetch("PLAY_JSON_KEY_PATH"),
+      aab: aab
+    )
+    File.write(link_file, link)
+    UI.success("Install link: #{link}")
+  end
+
   # Uploads a freshly built AAB to open testing (beta) and sets its "What's new"
   # text in every language the Play listing has.
   # aab: path to the signed AAB

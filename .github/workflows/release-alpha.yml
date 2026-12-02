@@ -1,45 +1,49 @@
 name: Release Alpha
 
-# Alpha track, being reworked: merges to master now go straight to beta (Release
-# Beta). Until alphas are built from pull requests, this only runs as a dry run
-# on pull requests that change it or the build actions, or by hand: a manual run
-# on master with dry_run off still uploads to Play internal testing and TestFlight.
+# Alpha track: internal test builds of a pull request, before it is merged.
+# Every push to a PR runs the unit tests, then two jobs wait for your approval,
+# one per store, in the GitHub environments `alpha-play` and `alpha-testflight`.
+# Nothing is built until you approve that store, so you only pay for what you
+# want to try. Approve from the PR's checks ("Review deployments").
+#
+# - Play: the AAB goes to internal app sharing, which gives every build its own
+#   install link (posted on the PR). It needs no unique version code, so alpha
+#   builds can't collide with each other or with master's betas.
+# - Apple: the IPA goes to TestFlight, where the internal group gets it. Its
+#   build number is 0.<PR>.<run>, which can't clash with master's 1.6.<height>.
+#
+# A newer push to the same PR cancels the run still waiting, so approvals don't
+# pile up. Pull requests from forks get no secrets and are skipped. Alpha builds
+# are never promoted: beta builds again from master (Release Beta).
 
 on:
   pull_request:
     branches: [ master ]
-    paths:
-      - .github/workflows/release-alpha.yml
-      - .github/actions/build-android/**
-      - .github/actions/build-ios/**
-  workflow_dispatch:
-    inputs:
-      dry_run:
-        description: Build and sign only, upload nothing
-        type: boolean
-        default: true
+    paths-ignore:
+      - '**/*.md'
+      - '**/*.gitignore'
+      - '**/*.gitattributes'
 
 permissions:
   contents: read
 
 concurrency:
-  # One alpha at a time; a newer push waits instead of cancelling an upload.
-  group: release-alpha-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: false
+  group: release-alpha-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 env:
   DOTNET_NOLOGO: true
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
-  # 'true' only for a push to master or a manual run on master with dry_run off.
-  PUBLISH: ${{ github.ref == 'refs/heads/master' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)) }}
 
 jobs:
   version:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     name: Version
     outputs:
       simple: ${{ steps.nbgv.outputs.SimpleVersion }}
+      build_number: ${{ steps.build.outputs.number }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -55,10 +59,18 @@ jobs:
         uses: dotnet/nbgv@master
         id: nbgv
 
-      - name: Show version
-        run: echo "Alpha version ${{ steps.nbgv.outputs.SimpleVersion }}, publish=${{ env.PUBLISH }}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Build number
+        id: build
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          VERSION: ${{ steps.nbgv.outputs.SimpleVersion }}
+        run: |
+          number="0.$PR.$GITHUB_RUN_NUMBER"
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "Alpha $VERSION for PR #$PR, iOS build number $number" >> "$GITHUB_STEP_SUMMARY"
 
   unit-tests:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     name: Unit Tests
     steps:
@@ -78,12 +90,8 @@ jobs:
   android:
     needs: [ version, unit-tests ]
     runs-on: windows-2022
-    name: Android
-    # Google Play allows one open edit per app: Play jobs take turns. Dry runs
-    # on pull requests upload nothing, so they don't wait.
-    concurrency:
-      group: ${{ github.event_name != 'pull_request' && 'google-play-edit' || format('alpha-dry-{0}', github.run_id) }}
-      cancel-in-progress: false
+    name: Alpha Play
+    environment: alpha-play
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -102,21 +110,56 @@ jobs:
           name: android-alpha-${{ needs.version.outputs.simple }}
           path: ${{ steps.build.outputs.aab }}
 
-      - name: Upload to Play internal testing
-        if: env.PUBLISH == 'true'
-        uses: r0adkll/upload-google-play@v1
+  play-share:
+    needs: [ version, android ]
+    runs-on: ubuntu-latest
+    name: Play internal app sharing
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Get the AAB
+        uses: actions/download-artifact@v4
         with:
-          serviceAccountJsonPlainText: ${{ secrets.APPSTORE_SERVICE_ACCOUNT }}
-          packageName: me.veloti.pursuittimer
-          releaseFiles: ${{ steps.build.outputs.aab }}
-          releaseName: ${{ needs.version.outputs.simple }}
-          track: internal
-          status: completed
+          name: android-alpha-${{ needs.version.outputs.simple }}
+          path: aab
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - name: Upload to internal app sharing
+        env:
+          PLAY_JSON: ${{ secrets.APPSTORE_SERVICE_ACCOUNT }}
+        run: |
+          export PLAY_JSON_KEY_PATH="$RUNNER_TEMP/play.json"
+          printf '%s' "$PLAY_JSON" > "$PLAY_JSON_KEY_PATH"
+          # fastlane runs lanes from fastlane/, so paths must be absolute.
+          aab=$(find "$PWD/aab" -name '*.aab' | head -n 1)
+          bundle exec fastlane android alpha "aab:$aab" "link_file:$RUNNER_TEMP/play-link.txt"
+          echo "PLAY_LINK=$(cat "$RUNNER_TEMP/play-link.txt")" >> "$GITHUB_ENV"
+
+      - name: Post the install link
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          VERSION: ${{ needs.version.outputs.simple }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          body="Android alpha $VERSION (${SHA:0:7}): [install from Play]($PLAY_LINK). Open it on a device where internal app sharing is turned on in the Play Store app."
+          echo "$body" >> "$GITHUB_STEP_SUMMARY"
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f "body=$body" >/dev/null
 
   ios:
     needs: [ version, unit-tests ]
     runs-on: xcode-27
-    name: iOS
+    name: Alpha TestFlight
+    environment: alpha-testflight
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -127,7 +170,7 @@ jobs:
         id: build
         uses: ./.github/actions/build-ios
         with:
-          build-number: ${{ needs.version.outputs.simple }}
+          build-number: ${{ needs.version.outputs.build_number }}
           certificates-p12-base64: ${{ secrets.CERTIFICATES_P12_BASE64 }}
           certificates-p12-password: ${{ secrets.CERTIFICATES_P12_PASSWORD }}
           appstore-issuer-id: ${{ secrets.APPSTORE_ISSUER_ID }}
@@ -142,7 +185,6 @@ jobs:
 
       # TestFlight's internal group, set to automatic distribution, gets every upload.
       - name: Upload to TestFlight
-        if: env.PUBLISH == 'true'
         uses: apple-actions/upload-testflight-build@v4
         with:
           app-type: ios
@@ -151,19 +193,8 @@ jobs:
           api-key-id: ${{ secrets.APPSTORE_KEY_ID }}
           api-private-key: ${{ secrets.APPSTORE_PRIVATE_KEY }}
 
-  # Marks the commit as shipped to alpha, so the beta run can find and promote it.
-  tag:
-    needs: [ version, android, ios ]
-    if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run))
-    runs-on: ubuntu-latest
-    name: Tag alpha
-    permissions:
-      contents: write
-    steps:
-      - name: Tag the commit
+      - name: Note the build
         env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: alpha/${{ needs.version.outputs.simple }}
-        run: >
-          gh api "repos/${{ github.repository }}/git/refs"
-          -f "ref=refs/tags/$TAG" -f "sha=${{ github.sha }}"
+          VERSION: ${{ needs.version.outputs.simple }}
+          BUILD: ${{ needs.version.outputs.build_number }}
+        run: echo "iOS alpha $VERSION (build $BUILD) uploaded; TestFlight's internal group gets it once Apple has processed it." >> "$GITHUB_STEP_SUMMARY"
