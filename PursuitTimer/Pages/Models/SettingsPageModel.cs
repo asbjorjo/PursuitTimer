@@ -1,5 +1,7 @@
-﻿using CommunityToolkit.Mvvm.Messaging.Messages;
+﻿using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.Messaging.Messages;
 using PursuitTimer.Helpers;
+using PursuitTimer.Live;
 
 namespace PursuitTimer.Pages.Models;
 
@@ -133,6 +135,113 @@ public partial class SettingsPageModel : ObservableObject
     [ObservableProperty]
     public partial RetentionOption SelectedRetention { get; set; }
 
+    /// <summary>Live timing from VeloTime is on.</summary>
+    [ObservableProperty]
+    public partial bool LiveEnabled { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSignedOut))]
+    public partial bool IsSignedIn { get; set; }
+
+    public bool IsSignedOut => !IsSignedIn;
+
+    /// <summary>"Signed in as Kari Nordmann".</summary>
+    [ObservableProperty]
+    public partial string SignedInText { get; set; } = string.Empty;
+
+    /// <summary>A sign-in problem to show, or empty.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLiveMessage))]
+    public partial string LiveMessage { get; set; } = string.Empty;
+
+    public bool HasLiveMessage => !string.IsNullOrEmpty(LiveMessage);
+
+    /// <summary>Me, then the riders who invited the signed-in coach on VeloTime.</summary>
+    public ObservableCollection<LiveRiderOption> LiveRiders { get; } = [];
+
+    [ObservableProperty]
+    public partial LiveRiderOption SelectedLiveRider { get; set; }
+
+    public List<LiveSplitOption> LiveSplitOptions { get; } =
+    [
+        new(LiveSplitChoice.PursuitLines, AppResources.LiveSplitPursuitLines),
+        new(LiveSplitChoice.GreenLineLaps, AppResources.LiveSplitGreenLineLaps),
+        new(LiveSplitChoice.EveryPoint, AppResources.LiveSplitEveryPoint),
+    ];
+
+    [ObservableProperty]
+    public partial LiveSplitOption SelectedLiveSplit { get; set; }
+
+    [RelayCommand]
+    public async Task SignIn()
+    {
+        LiveMessage = string.Empty;
+        try
+        {
+            await LiveHelper.SignInAsync();
+        }
+        catch (Exception e) when (e is SignInRefusedException or System.Net.Http.HttpRequestException)
+        {
+            LiveMessage = AppResources.LiveSignInFailed;
+        }
+        await LoadLiveAccountAsync(_liveSettings);
+    }
+
+    [RelayCommand]
+    public async Task SignOut()
+    {
+        LiveHelper.Account.SignOut();
+        SelectedLiveRider = null;
+        await LoadLiveAccountAsync(_liveSettings with { RiderId = null, RiderName = null });
+    }
+
+    private LiveSettings _liveSettings = LiveSettings.Default;
+
+    /// <summary>Shows who is signed in and the riders they may follow, keeping the chosen rider.</summary>
+    private async Task LoadLiveAccountAsync(LiveSettings settings)
+    {
+        await LiveHelper.Account.LoadAsync();
+        VeloTimeTokens tokens = LiveHelper.Account.Tokens;
+        IsSignedIn = tokens is not null;
+        SignedInText = IsSignedIn ? string.Format(AppResources.LiveSignedInAs, tokens.Name) : string.Empty;
+
+        Guid? chosen = SelectedLiveRider is not null ? SelectedLiveRider.Id : settings.RiderId;
+        LiveRiders.Clear();
+        LiveRiders.Add(new LiveRiderOption(null, AppResources.LiveRiderMe));
+        if (settings.RiderId is Guid saved)
+        {
+            LiveRiders.Add(new LiveRiderOption(saved, settings.RiderName ?? string.Empty));
+        }
+        SelectedLiveRider = LiveRiders.FirstOrDefault(x => x.Id == chosen) ?? LiveRiders[0];
+
+        if (!IsSignedIn) return;
+
+        try
+        {
+            IReadOnlyList<CoachedRider> riders = await LiveHelper.Client.GetCoachedRidersAsync(default);
+            foreach (CoachedRider rider in riders.Where(x => LiveRiders.All(y => y.Id != x.UserId)))
+            {
+                LiveRiders.Add(new LiveRiderOption(rider.UserId, rider.ProfileName));
+            }
+            // Names from VeloTime replace the saved one.
+            foreach (CoachedRider rider in riders)
+            {
+                int index = LiveRiders.ToList().FindIndex(x => x.Id == rider.UserId);
+                if (index > 0 && LiveRiders[index].Name != rider.ProfileName)
+                {
+                    bool selected = SelectedLiveRider?.Id == rider.UserId;
+                    LiveRiders[index] = new LiveRiderOption(rider.UserId, rider.ProfileName);
+                    if (selected) SelectedLiveRider = LiveRiders[index];
+                }
+            }
+            SelectedLiveRider = LiveRiders.FirstOrDefault(x => x.Id == chosen) ?? LiveRiders[0];
+        }
+        catch (Exception e) when (e is LiveFeedException or System.Net.Http.HttpRequestException or System.Text.Json.JsonException)
+        {
+            // Offline or not a coach: only the saved rider and Me are offered.
+        }
+    }
+
     public void InitSettings()
     {
         CloseColorSheet();
@@ -151,6 +260,13 @@ public partial class SettingsPageModel : ObservableObject
 
         int months = SettingsHelper.GetHistoryRetentionMonths();
         SelectedRetention = RetentionOptions.FirstOrDefault(x => x.Months == months) ?? RetentionOptions[0];
+
+        _liveSettings = LiveHelper.GetSettings();
+        LiveEnabled = _liveSettings.Enabled;
+        LiveMessage = string.Empty;
+        SelectedLiveSplit = LiveSplitOptions.FirstOrDefault(x => x.Choice == _liveSettings.Splits) ?? LiveSplitOptions[0];
+        SelectedLiveRider = null;
+        _ = LoadLiveAccountAsync(_liveSettings);
     }
 
     [RelayCommand]
@@ -183,6 +299,17 @@ public partial class SettingsPageModel : ObservableObject
         {
             SettingsHelper.SaveHistoryRetentionMonths(retentionMonths);
             SessionHistoryHelper.Prune(SettingsHelper.GetHistoryCutoff());
+        }
+
+        LiveSettings live = new(
+            LiveEnabled,
+            SelectedLiveRider?.Id,
+            SelectedLiveRider?.Id is null ? null : SelectedLiveRider.Name,
+            SelectedLiveSplit?.Choice ?? LiveSplitChoice.PursuitLines);
+        if (live != LiveHelper.GetSettings())
+        {
+            LiveHelper.SaveSettings(live);
+            WeakReferenceMessenger.Default.Send(new LiveSettingsChangedMessage(LiveHelper.GetSettings()));
         }
 
         // The timing page keeps a running session and applies the new target to it.

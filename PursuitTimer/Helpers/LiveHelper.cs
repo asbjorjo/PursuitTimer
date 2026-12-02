@@ -1,0 +1,121 @@
+using System.IO;
+using System.Net.Http;
+using System.Threading;
+using Microsoft.Maui.Authentication;
+using PursuitTimer.Live;
+
+namespace PursuitTimer.Helpers;
+
+/// <summary>
+/// Live timing from VeloTime: the signed-in account, the live settings and the live feed.
+/// The logic lives in PursuitTimer.Core/Live.
+/// </summary>
+public static class LiveHelper
+{
+    // VeloTime's development environment, from its app developer guide. Production comes later.
+    private static readonly Uri Issuer = new("https://auth.development.veloti.me/realms/velotime");
+    private static readonly Uri StatisticsApi = new("https://api.development.veloti.me/api/statistics/");
+    private static readonly Uri FacilitiesApi = new("https://api.development.veloti.me/api/facilities/");
+    private const string ClientId = "velotime-apps";
+
+    /// <summary>Registered on the velotime-apps client; the platform projects route it back to the app.</summary>
+    public const string CallbackScheme = "me.veloti.pursuittimer";
+    private static readonly Uri RedirectUri = new($"{CallbackScheme}://auth");
+
+#if DEBUG
+    /// <summary>
+    /// With this file in the app's data folder, a Debug build replays a recorded live session
+    /// instead of calling VeloTime, signed in as a test rider. The UI tests use it.
+    /// </summary>
+    public const string ReplayFile = "live-replay.json";
+#endif
+
+    private static readonly Lazy<(VeloTimeAccount Account, LiveFeedClient Client, LiveTiming Timing)> _live = new(Create);
+
+    internal static LiveSettingsStore SettingsStore { get; } = new(PreferencesStore.Default);
+
+    public static VeloTimeAccount Account => _live.Value.Account;
+
+    public static LiveFeedClient Client => _live.Value.Client;
+
+    public static LiveTiming Timing => _live.Value.Timing;
+
+    public static LiveSettings GetSettings() => SettingsStore.Get();
+
+    public static void SaveSettings(LiveSettings value) => SettingsStore.Save(value);
+
+    private static (VeloTimeAccount, LiveFeedClient, LiveTiming) Create()
+    {
+        HttpMessageHandler handler = new SocketsHttpHandler();
+        ITokenStore tokens = new SecureTokenStore();
+
+#if DEBUG
+        string replay = FilePathHelper.GetFilePath(ReplayFile);
+        if (File.Exists(replay))
+        {
+            handler = new LiveReplayHandler(File.ReadAllText(replay));
+            tokens = LiveReplayHandler.Tokens;
+        }
+#endif
+
+        // No timeout: a live stream stays open for hours.
+        HttpClient http = new(handler, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
+        HttpClient statistics = new(handler, disposeHandler: false) { BaseAddress = StatisticsApi, Timeout = Timeout.InfiniteTimeSpan };
+        HttpClient facilities = new(handler, disposeHandler: false) { BaseAddress = FacilitiesApi, Timeout = TimeSpan.FromSeconds(20) };
+
+        VeloTimeAccount account = new(new VeloTimeSignIn(new VeloTimeSignInOptions(Issuer, ClientId, RedirectUri), http), tokens);
+        LiveFeedClient client = new(statistics, account);
+        return (account, client, new LiveTiming(client, new CoursePointNames(facilities)));
+    }
+
+    /// <summary>
+    /// Signs in to VeloTime in the system browser. Returns false when the user closed the browser.
+    /// </summary>
+    /// <exception cref="SignInRefusedException">VeloTime refused the sign-in.</exception>
+    public static async Task<bool> SignInAsync(CancellationToken cancellationToken = default)
+    {
+        AuthorizationRequest request = Account.SignIn.CreateAuthorizationRequest();
+
+        WebAuthenticatorResult result;
+        try
+        {
+            result = await WebAuthenticator.Default.AuthenticateAsync(new WebAuthenticatorOptions
+            {
+                Url = request.Url,
+                CallbackUrl = RedirectUri,
+            }, cancellationToken);
+        }
+        catch (TaskCanceledException)
+        {
+            return false;
+        }
+
+        VeloTimeTokens tokens = await Account.SignIn.CompleteAsync(request, result.Properties, cancellationToken);
+        await Account.SetTokensAsync(tokens);
+        return true;
+    }
+
+    /// <summary>Tokens in the platform's secure storage (Keychain, Keystore).</summary>
+    private sealed class SecureTokenStore : ITokenStore
+    {
+        private const string Key = "velotime-tokens";
+
+        public async Task<string> ReadAsync()
+        {
+            try
+            {
+                return await SecureStorage.Default.GetAsync(Key);
+            }
+            catch (Exception)
+            {
+                // Secure storage can fail after a backup restore; signing in again fixes it.
+                SecureStorage.Default.Remove(Key);
+                return null;
+            }
+        }
+
+        public Task WriteAsync(string value) => SecureStorage.Default.SetAsync(Key, value);
+
+        public void Clear() => SecureStorage.Default.Remove(Key);
+    }
+}

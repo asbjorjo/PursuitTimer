@@ -18,6 +18,15 @@ public partial class TimingPage : ContentPage
     protected override void OnBindingContextChanged()
     {
         model.InitSession();
+        model.PropertyChanged += (_, e) =>
+        {
+            // Live mode shows other texts: measure them again.
+            if (e.PropertyName == nameof(TimingPageModel.IsLive))
+            {
+                _textSize = Size.Zero;
+                FitText(Timing.Width, Timing.Height);
+            }
+        };
     }
 
     private void OnTimingSizeChanged(object sender, EventArgs e)

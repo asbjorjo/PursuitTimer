@@ -33,6 +33,25 @@
             HorizontalTextAlignment="Center"
             VerticalTextAlignment="Center"
             SizeChanged="OnTimingSizeChanged"/>
+        <!-- Live timing: where the splits come from, and the connection. -->
+        <Border
+            AutomationId="LiveBadge"
+            IsVisible="{Binding IsLive}"
+            InputTransparent="True"
+            HorizontalOptions="Center"
+            VerticalOptions="Start"
+            Margin="0,12,0,0"
+            Padding="12,4"
+            StrokeThickness="0"
+            StrokeShape="RoundRectangle 12"
+            BackgroundColor="#99000000">
+            <Label
+                AutomationId="LiveStatusText"
+                Text="{Binding LiveStatusText}"
+                TextColor="White"
+                FontSize="14"
+                FontAttributes="Bold"/>
+        </Border>
         <!-- Measures the timing texts at a known font size, so the timing text can be
              sized to fit. Never seen: it is transparent and empty except while measuring. -->
         <Label

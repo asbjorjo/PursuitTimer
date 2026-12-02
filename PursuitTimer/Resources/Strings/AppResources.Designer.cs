@@ -527,5 +527,194 @@ namespace PursuitTimer.Resources.Strings {
                 return ResourceManager.GetString("Done", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Live-tidtaking.
+        /// </summary>
+        public static string SectionLive {
+            get {
+                return ResourceManager.GetString("SectionLive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Live fra VeloTime.
+        /// </summary>
+        public static string LiveTiming {
+            get {
+                return ResourceManager.GetString("LiveTiming", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to VeloTime-konto.
+        /// </summary>
+        public static string LiveSignInPrompt {
+            get {
+                return ResourceManager.GetString("LiveSignInPrompt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Logg inn.
+        /// </summary>
+        public static string LiveSignIn {
+            get {
+                return ResourceManager.GetString("LiveSignIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Logg ut.
+        /// </summary>
+        public static string LiveSignOut {
+            get {
+                return ResourceManager.GetString("LiveSignOut", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Logget inn som {0}.
+        /// </summary>
+        public static string LiveSignedInAs {
+            get {
+                return ResourceManager.GetString("LiveSignedInAs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Innloggingen på VeloTime mislyktes. Prøv igjen..
+        /// </summary>
+        public static string LiveSignInFailed {
+            get {
+                return ResourceManager.GetString("LiveSignInFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rytter.
+        /// </summary>
+        public static string LiveRider {
+            get {
+                return ResourceManager.GetString("LiveRider", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Meg.
+        /// </summary>
+        public static string LiveRiderMe {
+            get {
+                return ResourceManager.GetString("LiveRiderMe", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mellomtider.
+        /// </summary>
+        public static string LiveSplits {
+            get {
+                return ResourceManager.GetString("LiveSplits", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Grønn og rød linje.
+        /// </summary>
+        public static string LiveSplitPursuitLines {
+            get {
+                return ResourceManager.GetString("LiveSplitPursuitLines", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Runder ved grønn linje.
+        /// </summary>
+        public static string LiveSplitGreenLineLaps {
+            get {
+                return ResourceManager.GetString("LiveSplitGreenLineLaps", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Alle tidspunkter.
+        /// </summary>
+        public static string LiveSplitEveryPoint {
+            get {
+                return ResourceManager.GetString("LiveSplitEveryPoint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mellomtidene kommer fra banens tidtakingssløyfer i stedet for trykk. Trenere kan følge ryttere som har invitert dem på VeloTime..
+        /// </summary>
+        public static string LiveHint {
+            get {
+                return ResourceManager.GetString("LiveHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Klar.
+        /// </summary>
+        public static string LiveWaiting {
+            get {
+                return ResourceManager.GetString("LiveWaiting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Live · kobler til.
+        /// </summary>
+        public static string LiveConnecting {
+            get {
+                return ResourceManager.GetString("LiveConnecting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Live.
+        /// </summary>
+        public static string LiveConnected {
+            get {
+                return ResourceManager.GetString("LiveConnected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Live · kobler til igjen.
+        /// </summary>
+        public static string LiveReconnecting {
+            get {
+                return ResourceManager.GetString("LiveReconnecting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Logg inn på VeloTime under Sett Mål.
+        /// </summary>
+        public static string LiveSignInNeeded {
+            get {
+                return ResourceManager.GetString("LiveSignInNeeded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ingen tilgang til denne rytteren.
+        /// </summary>
+        public static string LiveNotAllowed {
+            get {
+                return ResourceManager.GetString("LiveNotAllowed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Live · pause.
+        /// </summary>
+        public static string LiveStopped {
+            get {
+                return ResourceManager.GetString("LiveStopped", resourceCulture);
+            }
+        }
     }
 }
