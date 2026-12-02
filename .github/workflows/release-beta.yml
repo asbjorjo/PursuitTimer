@@ -191,7 +191,8 @@ jobs:
           export PLAY_JSON_KEY_PATH="$RUNNER_TEMP/play.json"
           printf '%s' "$PLAY_JSON" > "$PLAY_JSON_KEY_PATH"
           export NOTES_EN="$(cat notes-en.txt)" NOTES_NO="$(cat notes-no.txt)"
-          aab=$(find aab -name '*.aab' | head -n 1)
+          # fastlane runs lanes from fastlane/, so the path must be absolute.
+          aab=$(find "$PWD/aab" -name '*.aab' | head -n 1)
           dry_run=true; [ "$PUBLISH" = "true" ] && dry_run=false
           bundle exec fastlane android beta "aab:$aab" "version_code:$VERSION_CODE" "dry_run:$dry_run"
 
