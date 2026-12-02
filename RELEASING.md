@@ -85,8 +85,8 @@ where the two stores' text differs, so you can choose which to keep.
 
 ## Rolling back
 
-- **Beta:** promote an earlier build again with Release Beta, or remove testers'
-  access in the consoles.
+- **Beta:** revert the change on master; the next beta replaces the build. In a
+  hurry, pause the open test in Play Console or expire the build in TestFlight.
 - **Production:** neither store can take back a release. Fix forward: merge the
   fix, let it reach beta, and release it. While Apple review is pending
   you can still withdraw the submission in App Store Connect.
