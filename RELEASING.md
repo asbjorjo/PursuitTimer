@@ -1,49 +1,46 @@
 # Releasing PursuitTimer
 
-Every version is built once, on master, and the same build then moves through
-three tracks. Nothing reaches open testers or the stores' production listings
-without a run you start yourself.
+Every merge to master is built once and goes to open beta testers. A release
+promotes that same build to the stores' production listings, and only after you
+approve it.
 
 | Track | Play | Apple | How it gets there |
 | --- | --- | --- | --- |
-| Alpha (internal) | Internal testing | TestFlight internal group | Automatically, on every merge to master |
-| Beta (open) | Open testing (`beta`) | TestFlight group *Public beta* | **Release Beta**, started by hand |
+| Alpha (internal) | Internal testing | TestFlight internal group | Being reworked: soon from pull requests, with your approval per store |
+| Beta (open) | Open testing (`beta`) | TestFlight internal group and *Public beta* | Automatically, on every merge to master |
 | Release | Production | App Store | **Release Production**, then **Release Go Live** |
 
 Versions come from Nerdbank.GitVersioning: `1.6.<commits>`, the same on both
-stores. Each step tags the commit (`alpha/1.6.62`, `beta/1.6.62`, `v1.6.62`), so
-the next step knows which build to take. To start 1.7, change `version` in
+stores. Beta and release tag the commit (`beta/1.6.70`, `v1.6.70`), so the
+release knows which build to take. To start 1.7, change `version` in
 `version.json`.
 
 All runs are under **Actions** in GitHub. Each has a `dry_run` box that checks
 everything with the stores and changes nothing.
 
-## Alpha
-
-Merge to master. **Release Alpha** runs the unit tests, builds the signed apps,
-uploads them to Play internal testing and TestFlight, and tags `alpha/<version>`.
-Internal testers get the build once the stores have processed it, usually within
-an hour.
-
 ## Beta
 
-1. Optional: draft a GitHub Release named `v<version>` with the release notes.
-   Without one, GitHub's generated list of merged pull requests is used. A
-   heading `## Norsk` starts the Norwegian text; otherwise both languages get
-   the same notes.
-2. Run **Release Beta**. Leave `version` empty for the newest alpha.
+Merge to master. Merge only what you are happy to show public testers.
 
-Play moves the build to open testing (Google reviews it, usually within hours).
-TestFlight gives it to *Public beta* and submits it for Beta App Review, which
-takes about a day for the first build of each version; later builds of the same
-version usually go out within minutes. Both stores email you when it's live.
+**Release Beta** runs the unit tests, builds the signed apps, uploads Android to
+Play open testing and iOS to TestFlight, and tags `beta/<version>`. Play reviews
+it, usually within hours. TestFlight's internal group gets it once Apple has
+processed it; *Public beta* gets it after Beta App Review, which takes about a
+day for the first build of each version and usually minutes after that. Both
+stores email you when it's live.
 
-Play only keeps the newest build on internal testing, so the build you promote
-must be the newest alpha.
+Release notes come from a GitHub Release named `v<version>` if you drafted one,
+otherwise from GitHub's generated list of pull requests merged since the
+previous beta. A heading `## Norsk` starts the Norwegian text; otherwise both
+languages get the same notes.
+
+If merges come quickly, only the newest waiting one is built. To redo one store,
+run **Release Beta** by hand on master with `stores` set to `android` or `ios`.
 
 ## Release
 
-1. Optional: edit the GitHub Release draft `v<version>`, as for beta.
+1. Optional: draft or edit the GitHub Release `v<version>` with the release
+   notes, as for beta.
 2. Run **Release Production**. Leave `version` empty for the newest beta.
    - It first takes new store screenshots from the released commit (about
      45 minutes). `screenshots_run` reuses an earlier Store Screenshots run;
@@ -91,7 +88,7 @@ where the two stores' text differs, so you can choose which to keep.
 - **Beta:** promote an earlier build again with Release Beta, or remove testers'
   access in the consoles.
 - **Production:** neither store can take back a release. Fix forward: merge the
-  fix and take it through alpha, beta and release. While Apple review is pending
+  fix, let it reach beta, and release it. While Apple review is pending
   you can still withdraw the submission in App Store Connect.
 
 ## One-time setup

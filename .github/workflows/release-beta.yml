@@ -1,24 +1,41 @@
 name: Release Beta
 
-# Beta track: promotes a build that already reached alpha (tag alpha/<version>)
-# to open testing, without rebuilding it. Play moves it from internal testing to
-# the beta track; TestFlight gives it to the external group and submits it for
-# Beta App Review (about a day, first build of each version only). Both stores
-# email you when the build is live. Release notes come from the GitHub Release
-# named v<version>, draft or published, or from GitHub's generated notes.
+# Beta track: every merge to master is built once and goes to open testing.
+# Android goes to the Play open testing (beta) track; iOS goes to TestFlight,
+# where the internal group gets it right away and the external group once
+# Beta App Review passes (about a day for the first build of a version, usually
+# minutes after that). The commit is tagged beta/<version>, and Release
+# Production later promotes that same build. Release notes come from the GitHub
+# Release named v<version>, draft or published, or from GitHub's generated notes
+# since the previous beta.
 #
-# Only promotes on a manual run on master with dry_run off. Pull requests that
-# change this workflow or the lanes run it as a dry run: Play validates the
-# change without committing it, and Apple only checks the build and group exist.
+# Publishes on a push to master, or a manual run on master with dry_run off (to
+# redo one store with `stores`). Pull requests that change this workflow, the
+# build actions or the lanes run it as a dry run: both apps are built and signed,
+# Play validates the upload without committing it, and nothing reaches Apple.
 
 on:
+  push:
+    branches: [ master ]
+    paths-ignore:
+      - '**/*.md'
+      - '**/*.gitignore'
+      - '**/*.gitattributes'
+  pull_request:
+    branches: [ master ]
+    paths:
+      - .github/workflows/release-beta.yml
+      - .github/actions/build-android/**
+      - .github/actions/build-ios/**
+      - .github/actions/release-notes/**
+      - .github/scripts/release-notes.py
+      - fastlane/**
+      - Gemfile
+      - Gemfile.lock
   workflow_dispatch:
     inputs:
-      version:
-        description: Version to promote, for example 1.6.42 (empty = newest alpha)
-        required: false
       stores:
-        description: Stores to promote in
+        description: Stores to publish to
         type: choice
         options: [ both, android, ios ]
         default: both
@@ -26,29 +43,25 @@ on:
         description: Release notes (empty = from the GitHub Release v<version>)
         required: false
       dry_run:
-        description: Check only, promote nothing
+        description: Build and check only, publish nothing
         type: boolean
         default: false
-  pull_request:
-    branches: [ master ]
-    paths:
-      - .github/workflows/release-beta.yml
-      - .github/scripts/release-notes.py
-      - .github/actions/release-notes/**
-      - fastlane/**
-      - Gemfile
-      - Gemfile.lock
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-beta-${{ github.event.pull_request.number || 'promote' }}
+  # One beta at a time. If merges come quickly, GitHub keeps only the newest
+  # waiting run, so testers get the latest build and in-between ones are skipped.
+  group: release-beta-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 
 env:
-  # 'true' only for a manual run on master with dry_run off.
-  PUBLISH: ${{ github.ref == 'refs/heads/master' && github.event_name == 'workflow_dispatch' && !inputs.dry_run }}
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # 'true' only for a push to master or a manual run on master with dry_run off.
+  PUBLISH: ${{ github.ref == 'refs/heads/master' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)) }}
   TESTFLIGHT_EXTERNAL_GROUP: ${{ vars.TESTFLIGHT_EXTERNAL_GROUP || 'Public beta' }}
 
 jobs:
@@ -59,62 +72,90 @@ jobs:
     permissions:
       contents: write
     outputs:
-      found: ${{ steps.version.outputs.found }}
-      version: ${{ steps.version.outputs.version }}
-      version_code: ${{ steps.version.outputs.version_code }}
-      sha: ${{ steps.version.outputs.sha }}
+      publish: ${{ env.PUBLISH }}
+      version: ${{ steps.nbgv.outputs.SimpleVersion }}
+      version_code: ${{ steps.code.outputs.version_code }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Find the alpha build
-        id: version
+      - name: Setup dotnet
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Versioning
+        uses: dotnet/nbgv@master
+        id: nbgv
+
+      - name: Version code
+        id: code
         env:
-          REQUESTED: ${{ inputs.version }}
+          VERSION: ${{ steps.nbgv.outputs.SimpleVersion }}
         run: |
-          version="${REQUESTED#v}"
-          if [ -z "$version" ]; then
-            version=$(git tag -l 'alpha/*' --sort=-v:refname | head -n 1 | sed 's#^alpha/##')
-          fi
-          if [ -z "$version" ] || ! git rev-parse -q --verify "refs/tags/alpha/$version" >/dev/null; then
-            if [ "$PUBLISH" = "true" ]; then
-              echo "::error::No alpha/$version tag: only builds that reached alpha can be promoted."
-              exit 1
-            fi
-            echo "::warning::No alpha build to check against yet; the dry run stops here."
-            echo "found=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          IFS=. read -r major minor height <<< "$version"
-          {
-            echo "found=true"
-            echo "version=$version"
-            echo "version_code=$(( (major << 24) + (minor << 16) + height ))"
-            echo "sha=$(git rev-list -n 1 "refs/tags/alpha/$version")"
-          } >> "$GITHUB_OUTPUT"
-          echo "Promoting $version (Android version code $(( (major << 24) + (minor << 16) + height ))), publish=$PUBLISH" >> "$GITHUB_STEP_SUMMARY"
+          IFS=. read -r major minor height <<< "$VERSION"
+          code=$(( (major << 24) + (minor << 16) + height ))
+          echo "version_code=$code" >> "$GITHUB_OUTPUT"
+          echo "Beta $VERSION (Android version code $code), publish=$PUBLISH" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Release notes
-        if: steps.version.outputs.found == 'true'
         uses: ./.github/actions/release-notes
         with:
-          version: ${{ steps.version.outputs.version }}
-          sha: ${{ steps.version.outputs.sha }}
+          version: ${{ steps.nbgv.outputs.SimpleVersion }}
+          sha: ${{ github.sha }}
           notes: ${{ inputs.notes }}
           previous-tags: beta/*
 
       - name: Keep the notes
-        if: steps.version.outputs.found == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: beta-notes
           path: notes-*.txt
 
-  android:
-    needs: prepare
-    if: needs.prepare.outputs.found == 'true' && inputs.stores != 'ios'
+  unit-tests:
+    runs-on: ubuntu-latest
+    name: Unit Tests
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup dotnet
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Run tests
+        run: dotnet test --project PursuitTimer.Tests
+
+  build-android:
+    needs: [ prepare, unit-tests ]
+    if: inputs.stores != 'ios'
+    runs-on: windows-2022
+    name: Android build
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build signed AAB
+        id: build
+        uses: ./.github/actions/build-android
+        with:
+          keystore-password: ${{ secrets.PLAYSTORE_PASS }}
+
+      - name: Keep the AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-beta-${{ needs.prepare.outputs.version }}
+          path: ${{ steps.build.outputs.aab }}
+
+  play:
+    needs: [ prepare, build-android ]
     runs-on: ubuntu-latest
     name: Play open testing
     # Google Play allows one open edit per app: Play jobs take turns.
@@ -124,6 +165,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Get the AAB
+        uses: actions/download-artifact@v4
+        with:
+          name: android-beta-${{ needs.prepare.outputs.version }}
+          path: aab
 
       - name: Get the notes
         uses: actions/download-artifact@v4
@@ -136,7 +183,7 @@ jobs:
           ruby-version: '3.3'
           bundler-cache: true
 
-      - name: Promote internal to beta
+      - name: Upload to open testing
         env:
           PLAY_JSON: ${{ secrets.APPSTORE_SERVICE_ACCOUNT }}
           VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
@@ -144,12 +191,51 @@ jobs:
           export PLAY_JSON_KEY_PATH="$RUNNER_TEMP/play.json"
           printf '%s' "$PLAY_JSON" > "$PLAY_JSON_KEY_PATH"
           export NOTES_EN="$(cat notes-en.txt)" NOTES_NO="$(cat notes-no.txt)"
+          aab=$(find aab -name '*.aab' | head -n 1)
           dry_run=true; [ "$PUBLISH" = "true" ] && dry_run=false
-          bundle exec fastlane android beta "version_code:$VERSION_CODE" "dry_run:$dry_run"
+          bundle exec fastlane android beta "aab:$aab" "version_code:$VERSION_CODE" "dry_run:$dry_run"
 
-  ios:
-    needs: prepare
-    if: needs.prepare.outputs.found == 'true' && inputs.stores != 'android'
+  build-ios:
+    needs: [ prepare, unit-tests ]
+    if: inputs.stores != 'android'
+    runs-on: xcode-27
+    name: iOS build
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build signed IPA
+        id: build
+        uses: ./.github/actions/build-ios
+        with:
+          build-number: ${{ needs.prepare.outputs.version }}
+          certificates-p12-base64: ${{ secrets.CERTIFICATES_P12_BASE64 }}
+          certificates-p12-password: ${{ secrets.CERTIFICATES_P12_PASSWORD }}
+          appstore-issuer-id: ${{ secrets.APPSTORE_ISSUER_ID }}
+          appstore-key-id: ${{ secrets.APPSTORE_KEY_ID }}
+          appstore-private-key: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+
+      - name: Keep the IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-beta-${{ needs.prepare.outputs.version }}
+          path: ${{ steps.build.outputs.ipa }}
+
+      # TestFlight's internal group, set to automatic distribution, gets every upload.
+      - name: Upload to TestFlight
+        if: env.PUBLISH == 'true'
+        uses: apple-actions/upload-testflight-build@v4
+        with:
+          app-type: ios
+          app-path: ${{ steps.build.outputs.ipa }}
+          issuer-id: ${{ secrets.APPSTORE_ISSUER_ID }}
+          api-key-id: ${{ secrets.APPSTORE_KEY_ID }}
+          api-private-key: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+
+  testflight:
+    needs: [ prepare, build-ios ]
     runs-on: ubuntu-latest
     name: TestFlight external
     steps:
@@ -178,12 +264,11 @@ jobs:
           dry_run=true; [ "$PUBLISH" = "true" ] && dry_run=false
           bundle exec fastlane ios beta "version:$VERSION" "group:$TESTFLIGHT_EXTERNAL_GROUP" "dry_run:$dry_run"
 
-  # Marks the commit as promoted to beta, so the release run can find it.
+  # Marks the commit as shipped to beta, so the release run can find and promote it.
   tag:
-    needs: [ prepare, android, ios ]
+    needs: [ prepare, play, testflight ]
     if: >-
-      always() && needs.prepare.outputs.found == 'true'
-      && github.ref == 'refs/heads/master' && github.event_name == 'workflow_dispatch' && !inputs.dry_run
+      always() && needs.prepare.outputs.publish == 'true'
       && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
     name: Tag beta
@@ -194,10 +279,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: beta/${{ needs.prepare.outputs.version }}
-          SHA: ${{ needs.prepare.outputs.sha }}
         run: |
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
             echo "$TAG already exists"
           else
-            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$SHA"
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA"
           fi

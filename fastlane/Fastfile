@@ -1,6 +1,6 @@
 # Store lanes for the release workflows (.github/workflows/release-*.yml).
-# Builds happen in the workflows; these lanes only move existing builds between
-# store tracks and set their release notes. Credentials come from environment
+# Builds happen in the workflows; these lanes upload or promote those builds
+# and set their release notes and listing text. Credentials come from environment
 # variables set by the workflow:
 #   PLAY_JSON_KEY_PATH                 Play service account JSON file
 #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY App Store Connect API key
@@ -130,7 +130,7 @@ def on_play_track?(track, version_code, dry_run)
   client.abort_current_edit
   return true if codes.include?(version_code.to_s)
   message = "Play #{track} holds #{codes.empty? ? 'nothing' : codes.join(', ')}, not #{version_code}. " \
-            "A newer build has probably replaced it; promote that one once its alpha run has finished."
+            "A newer build has probably replaced it; release that one once its beta run has finished."
   UI.user_error!(message) unless dry_run
   UI.important("Dry run skipped: #{message}")
   false
@@ -170,14 +170,16 @@ lane :split_metadata do
 end
 
 platform :android do
-  # Promotes a build from the internal testing track to open testing (beta) and
-  # sets its "What's new" text in every language the Play listing has.
-  # version_code: the Android version code (nbgv: major << 24 + minor << 16 + height)
-  # dry_run: true validates the change with Google Play and commits nothing
+  # Uploads a freshly built AAB to open testing (beta) and sets its "What's new"
+  # text in every language the Play listing has.
+  # aab: path to the signed AAB
+  # version_code: its Android version code (nbgv: major << 24 + minor << 16 + height)
+  # dry_run: true uploads into an edit and validates it with Google Play, commits nothing
   lane :beta do |options|
+    aab = options[:aab].to_s
     version_code = options[:version_code].to_s
+    UI.user_error!("aab is required") if aab.empty? || !File.file?(aab)
     UI.user_error!("version_code is required") if version_code.empty?
-    next unless on_play_track?("internal", version_code, dry_run?(options))
 
     languages = play_listing_languages
     UI.message("Play listing languages: #{languages.join(', ')}")
@@ -187,13 +189,11 @@ platform :android do
     supply(
       package_name: PACKAGE_NAME,
       json_key: ENV.fetch("PLAY_JSON_KEY_PATH"),
-      track: "internal",
-      track_promote_to: "beta",
-      version_code: version_code,
-      track_promote_release_status: "completed",
+      track: "beta",
+      aab: aab,
+      release_status: "completed",
       metadata_path: metadata,
       skip_upload_apk: true,
-      skip_upload_aab: true,
       skip_upload_metadata: true,
       skip_upload_images: true,
       skip_upload_screenshots: true,
@@ -206,7 +206,7 @@ platform :android do
   # With managed publishing on in Play Console, the approved release waits for
   # you to publish it (Publishing overview), together with the iOS release.
   # version_code: the Android version code
-  # from_track: the track it is on, beta unless a dry run checks an alpha build
+  # from_track: the track it is on (default beta)
   # dry_run: true validates everything with Google Play and commits nothing
   lane :release do |options|
     version_code = options[:version_code].to_s
@@ -270,11 +270,12 @@ platform :android do
 end
 
 platform :ios do
-  # Gives a TestFlight build to the external group and submits it for Beta App
-  # Review. Only the first build of each version waits for Apple's review.
+  # Waits for a just-uploaded TestFlight build to finish processing, gives it to
+  # the external group and submits it for Beta App Review. Only the first build
+  # of each version waits long for Apple's review.
   # version: the build's version and build number, for example 1.6.42
   # group: the external TestFlight group
-  # dry_run: true only checks that the build and the group exist
+  # dry_run: true only checks that the group exists (the build isn't uploaded)
   lane :beta do |options|
     version = options[:version].to_s
     group = options[:group].to_s
@@ -282,16 +283,24 @@ platform :ios do
     UI.user_error!("group is required") if group.empty?
 
     connect_api_key
+    app = connect_app
+    UI.user_error!("No TestFlight group named '#{group}'") if app.get_beta_groups(filter: { name: group }).empty?
 
     if dry_run?(options)
-      app = connect_app
-      build = Spaceship::ConnectAPI::Build.all(app_id: app.id, version: version, build_number: version, limit: 1).first
-      UI.user_error!("No TestFlight build #{version}") unless build
-      groups = app.get_beta_groups(filter: { name: group })
-      UI.user_error!("No TestFlight group named '#{group}'") if groups.empty?
-      UI.success("Dry run: would give build #{version} to '#{group}' and submit it for Beta App Review")
+      UI.success("Dry run: would wait for build #{version}, give it to '#{group}' and submit it for Beta App Review")
       next
     end
+
+    FastlaneCore::BuildWatcher.wait_for_build_processing_to_be_complete(
+      app_id: app.id,
+      platform: "ios",
+      app_version: version,
+      build_version: version,
+      poll_interval: 30,
+      timeout_duration: 3600,
+      return_spaceship_testflight_build: false,
+      wait_for_build_beta_detail_processing: true
+    )
 
     pilot(
       app_identifier: BUNDLE_ID,

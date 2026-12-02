@@ -93,20 +93,12 @@ jobs:
               echo "::error::No beta/$version tag: only builds that reached beta can be released."
               exit 1
             fi
-            # A dry run can check against the newest alpha instead.
-            version=$(git tag -l 'alpha/*' --sort=-v:refname | head -n 1 | sed 's#^alpha/##')
-            tag="alpha/$version"
-            echo "track=internal" >> "$GITHUB_OUTPUT"
-            echo "::warning::No beta build yet; the dry run checks alpha $version instead."
-          else
-            tag="beta/$version"
-            echo "track=beta" >> "$GITHUB_OUTPUT"
-          fi
-          if [ -z "$version" ]; then
-            echo "::warning::No build to check against; the dry run stops here."
+            echo "::warning::No beta build to check against yet; the dry run stops here."
             echo "found=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          tag="beta/$version"
+          echo "track=beta" >> "$GITHUB_OUTPUT"
           IFS=. read -r major minor height <<< "$version"
           code=$(( (major << 24) + (minor << 16) + height ))
           {
