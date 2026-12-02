@@ -1,20 +1,11 @@
 name: Release Alpha
 
-# Alpha track: builds the signed apps once per commit on master and uploads them
-# to the Play internal testing track and to TestFlight, where the internal group
-# gets them. Beta and production promote these same builds later (no rebuild).
-#
-# Only uploads on a push to master, or a manual run on master with dry_run off.
-# Pull requests that change this workflow or the build actions run it as a dry
-# run: everything is built and signed, nothing is uploaded and no tag is made.
+# Alpha track, being reworked: merges to master now go straight to beta (Release
+# Beta). Until alphas are built from pull requests, this only runs as a dry run
+# on pull requests that change it or the build actions, or by hand: a manual run
+# on master with dry_run off still uploads to Play internal testing and TestFlight.
 
 on:
-  push:
-    branches: [ master ]
-    paths-ignore:
-      - '**/*.md'
-      - '**/*.gitignore'
-      - '**/*.gitattributes'
   pull_request:
     branches: [ master ]
     paths:
