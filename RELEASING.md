@@ -18,6 +18,20 @@ release knows which build to take. To start 1.7, change `version` in
 All runs are under **Actions** in GitHub. Each has a `dry_run` box that checks
 everything with the stores and changes nothing.
 
+**Nothing reaches a store without your approval, store by store.** Every job
+that uploads to or releases in a store runs in its own GitHub environment and
+waits until you approve it (open the run, **Review deployments**):
+
+| | Play | Apple |
+| --- | --- | --- |
+| Alpha | `alpha-play` | `alpha-testflight` |
+| Beta | `beta-play` | `beta-testflight` |
+| Release and Go Live | `release-play` | `release-app-store` |
+
+If an environment is missing or has no required reviewer, the run refuses to
+publish to that store (and stops before building), instead of letting GitHub
+run the job unprotected.
+
 ## Alpha
 
 Open a pull request. **Release Alpha** runs the unit tests, then waits with two
@@ -33,7 +47,9 @@ until you do. A newer push to the PR cancels a run that is still waiting.
   the internal group gets it once Apple has processed it.
 
 Alpha builds are never promoted; merging builds the beta again from master.
-Pull requests from forks don't get alphas.
+Pull requests from forks and from Claude's branches (`claude/*`) don't get
+alphas. If `alpha-play` or `alpha-testflight` is missing or has no required
+reviewer, no alpha is built at all.
 
 ## Beta
 
@@ -42,8 +58,10 @@ Merges that only change CI (`.github/`), the store lanes and listing text
 (`fastlane/`), tests or docs don't make a beta; the next app change ships them
 along. Run **Release Beta** by hand to make one anyway.
 
-**Release Beta** runs the unit tests, builds the signed apps, uploads Android to
-Play open testing and iOS to TestFlight, and tags `beta/<version>`. Play reviews
+**Release Beta** runs the unit tests, then waits for your approval per store
+(`beta-play`, `beta-testflight`). Each approved store gets a signed build:
+Android to Play open testing, iOS to TestFlight. Once both are done it tags
+`beta/<version>`. Play reviews
 it, usually within hours. TestFlight's internal group gets it once Apple has
 processed it; *Public beta* gets it after Beta App Review, which takes about a
 day for the first build of each version and usually minutes after that. Both
@@ -65,8 +83,9 @@ run **Release Beta** by hand on master with `stores` set to `android` or `ios`.
    - It first takes new store screenshots from the released commit (about
      45 minutes). `screenshots_run` reuses an earlier Store Screenshots run;
      `skip_screenshots` keeps the ones the stores have.
-   - It then waits for approval. Open the run, look at the `store-screenshots`
-     artifact, and approve the `production` deployment.
+   - It then waits for approval, per store. Open the run, look at the
+     `store-screenshots` artifact, and approve `release-play` and
+     `release-app-store`.
    - Play gets the production release with the screenshots and the listing text
      in `fastlane/metadata/android`. Apple gets a new App Store version with the
      screenshots and `fastlane/metadata/ios`, submitted for review with manual
@@ -74,10 +93,10 @@ run **Release Beta** by hand on master with `stores` set to `android` or `ios`.
 3. Wait for both approvals (Play: usually hours; Apple: often 1 to 2 days).
    Nothing goes live yet: Apple holds the version, and Play holds it under
    managed publishing.
-4. Run **Release Go Live**. It releases the App Store version and publishes the
-   GitHub Release `v<version>`. Then open Play Console, go to
-   **Publishing overview**, and press **Publish changes**: managed publishing has
-   no API.
+4. Run **Release Go Live** and approve `release-app-store`. It releases the App
+   Store version and publishes the GitHub Release `v<version>`. Then open Play
+   Console, go to **Publishing overview**, and press **Publish changes**:
+   managed publishing has no API.
 
 To redo only one store, for example after an App Store rejection, run the same
 workflow with `stores` set to `android` or `ios`.
@@ -113,8 +132,10 @@ where the two stores' text differs, so you can choose which to keep.
 
 ## One-time setup
 
-- GitHub **Settings → Environments**: `production`, `alpha-play` and
-  `alpha-testflight`, each with you as required reviewer.
+- GitHub **Settings → Environments**: `alpha-play`, `alpha-testflight`,
+  `beta-play`, `beta-testflight`, `release-play` and `release-app-store`, each
+  with you as required reviewer. The old `production` environment is no longer
+  used.
 - Play Console **Setup → Internal app sharing**: allow the uploads and add the
   testers who may download them.
 - Play Console **Publishing overview → Managed publishing** turned on.

@@ -10,7 +10,9 @@ name: Release Beta
 # since the previous beta.
 #
 # Publishes on a push to master, or a manual run on master with dry_run off (to
-# redo one store with `stores`). Pull requests that change this workflow, the
+# redo one store with `stores`). Each store waits for your approval first, in
+# the environments `beta-play` and `beta-testflight`; if either is missing or
+# has no required reviewer, nothing is published. Pull requests that change this workflow, the
 # build actions or the lanes run it as a dry run: both apps are built and signed,
 # Play validates the upload without committing it, and nothing reaches Apple.
 
@@ -79,8 +81,10 @@ jobs:
     # Reading draft releases and generating notes need write access.
     permissions:
       contents: write
+      actions: read
     outputs:
       publish: ${{ env.PUBLISH }}
+      gated: ${{ steps.gate.outputs.gated }}
       version: ${{ steps.nbgv.outputs.SimpleVersion }}
       version_code: ${{ steps.code.outputs.version_code }}
     steps:
@@ -88,6 +92,13 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Check that each store needs approval
+        id: gate
+        if: env.PUBLISH == 'true'
+        uses: ./.github/actions/require-approval
+        with:
+          environments: beta-play beta-testflight
 
       - name: Setup dotnet
         uses: actions/setup-dotnet@v4
@@ -139,11 +150,14 @@ jobs:
       - name: Run tests
         run: dotnet test --project PursuitTimer.Tests
 
+  # Publishing runs wait here for your approval of the Play upload. Dry runs
+  # (pull requests) publish nothing and don't wait.
   build-android:
     needs: [ prepare, unit-tests ]
-    if: inputs.stores != 'ios'
+    if: inputs.stores != 'ios' && (needs.prepare.outputs.publish != 'true' || needs.prepare.outputs.gated == 'true')
     runs-on: windows-2022
     name: Android build
+    environment: ${{ needs.prepare.outputs.publish == 'true' && 'beta-play' || '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -204,11 +218,13 @@ jobs:
           dry_run=true; [ "$PUBLISH" = "true" ] && dry_run=false
           bundle exec fastlane android beta "aab:$aab" "version_code:$VERSION_CODE" "dry_run:$dry_run"
 
+  # Publishing runs wait here for your approval of the TestFlight upload.
   build-ios:
     needs: [ prepare, unit-tests ]
-    if: inputs.stores != 'android'
+    if: inputs.stores != 'android' && (needs.prepare.outputs.publish != 'true' || needs.prepare.outputs.gated == 'true')
     runs-on: xcode-27
     name: iOS build
+    environment: ${{ needs.prepare.outputs.publish == 'true' && 'beta-testflight' || '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -277,7 +293,7 @@ jobs:
   tag:
     needs: [ prepare, play, testflight ]
     if: >-
-      always() && needs.prepare.outputs.publish == 'true'
+      always() && needs.prepare.outputs.publish == 'true' && needs.prepare.outputs.gated == 'true'
       && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
     name: Tag beta

@@ -1,0 +1,37 @@
+name: Require approval
+description: >
+  Fail-safe for publishing jobs. Checks that every named GitHub environment
+  exists and has a required reviewer, because GitHub runs a job in a missing or
+  unprotected environment straight away. Outputs gated=true only if all do. The
+  calling job needs `actions: read`.
+
+inputs:
+  environments:
+    description: Space-separated environment names, for example "beta-play beta-testflight"
+    required: true
+
+outputs:
+  gated:
+    description: "'true' if every environment requires a reviewer"
+    value: ${{ steps.check.outputs.gated }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check the environments
+      id: check
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        ENVIRONMENTS: ${{ inputs.environments }}
+      run: |
+        gated=true
+        for env in $ENVIRONMENTS; do
+          reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/$env" \
+            --jq '[.protection_rules[]? | select(.type == "required_reviewers")] | length' 2>/dev/null || echo 0)
+          if [ "${reviewers:-0}" -lt 1 ]; then
+            echo "::error::Environment $env is missing or has no required reviewer. Nothing is published to its store until you add one (Settings > Environments)."
+            gated=false
+          fi
+        done
+        echo "gated=$gated" >> "$GITHUB_OUTPUT"
