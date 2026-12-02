@@ -66,6 +66,7 @@ jobs:
       actions: read
     outputs:
       publish: ${{ env.PUBLISH }}
+      gated: ${{ steps.gate.outputs.gated }}
       found: ${{ steps.version.outputs.found }}
       version: ${{ steps.version.outputs.version }}
       version_code: ${{ steps.version.outputs.version_code }}
@@ -78,6 +79,13 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Check that each store needs approval
+        id: gate
+        if: env.PUBLISH == 'true'
+        uses: ./.github/actions/require-approval
+        with:
+          environments: release-play release-app-store
 
       - name: Find the beta build
         id: version
@@ -157,27 +165,17 @@ jobs:
     with:
       ref: ${{ needs.prepare.outputs.sha }}
 
-  # Look at the store-screenshots artifact, then approve. Real submissions only.
-  approve:
-    needs: [ prepare, screenshots ]
-    if: >-
-      always() && needs.prepare.outputs.found == 'true'
-      && (needs.screenshots.result == 'success' || needs.screenshots.result == 'skipped')
-      && github.ref == 'refs/heads/master' && github.event_name == 'workflow_dispatch' && !inputs.dry_run
-    runs-on: ubuntu-latest
-    name: Approve release
-    environment: production
-    steps:
-      - run: echo "Approved release of ${{ needs.prepare.outputs.version }}"
-
+  # Look at the store-screenshots artifact, then approve each store. Real
+  # submissions wait for approval in `release-play` and `release-app-store`.
   android:
-    needs: [ prepare, screenshots, approve ]
+    needs: [ prepare, screenshots ]
     if: >-
       always() && needs.prepare.outputs.found == 'true' && inputs.stores != 'ios'
       && (needs.screenshots.result == 'success' || needs.screenshots.result == 'skipped')
-      && (needs.approve.result == 'success' || (needs.approve.result == 'skipped' && needs.prepare.outputs.publish != 'true'))
+      && (needs.prepare.outputs.publish != 'true' || needs.prepare.outputs.gated == 'true')
     runs-on: ubuntu-latest
     name: Play production
+    environment: ${{ needs.prepare.outputs.publish == 'true' && 'release-play' || '' }}
     # Google Play allows one open edit per app: Play jobs take turns.
     concurrency:
       group: google-play-edit
@@ -224,13 +222,14 @@ jobs:
           bundle exec fastlane android release "version_code:$VERSION_CODE" "from_track:$FROM_TRACK" "dry_run:$dry_run"
 
   ios:
-    needs: [ prepare, screenshots, approve ]
+    needs: [ prepare, screenshots ]
     if: >-
       always() && needs.prepare.outputs.found == 'true' && inputs.stores != 'android'
       && (needs.screenshots.result == 'success' || needs.screenshots.result == 'skipped')
-      && (needs.approve.result == 'success' || (needs.approve.result == 'skipped' && needs.prepare.outputs.publish != 'true'))
+      && (needs.prepare.outputs.publish != 'true' || needs.prepare.outputs.gated == 'true')
     runs-on: ubuntu-latest
     name: App Store review
+    environment: ${{ needs.prepare.outputs.publish == 'true' && 'release-app-store' || '' }}
     permissions:
       contents: read
       actions: read
