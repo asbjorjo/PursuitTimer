@@ -58,4 +58,24 @@ public class TimingSession
             _startTime = time;
         }
     }
+
+    /// <summary>
+    /// Adds a split measured elsewhere, such as a timed lap that ended at <paramref name="time"/>.
+    /// A session that isn't running starts when that split started.
+    /// </summary>
+    public void AddSplit(DateTime time, TimeSpan split)
+    {
+        if (!IsRunning)
+        {
+            _startTime = time - split;
+        }
+
+        _splits.Add(new
+            (
+                time,
+                split,
+                HasSplits ? split - _splits.Last().Split : default,
+                HasTarget ? split - Target.Target : default
+            ));
+    }
 }

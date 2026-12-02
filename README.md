@@ -2,7 +2,7 @@
 ## Projects
 
 - `PursuitTimer` is the MAUI app for Android and iOS.
-- `PursuitTimer.Core` holds the models and logic that don't need MAUI controls or device APIs: timing sessions, split colours, session history and settings storage.
+- `PursuitTimer.Core` holds the models and logic that don't need MAUI controls or device APIs: timing sessions, split colours, session history, settings storage and the VeloTime live timing feed.
 - `PursuitTimer.Tests` holds the xUnit tests for `PursuitTimer.Core`.
 - `PursuitTimer.UITests` holds Android UI tests that use Appium. See [its README](PursuitTimer.UITests/README.md).
 
