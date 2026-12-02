@@ -17,7 +17,15 @@ name: Release Beta
 on:
   push:
     branches: [ master ]
+    # Merges that can't change the app (CI, store lanes and listing text, tests,
+    # docs) don't make a beta; the next merge that does ships them along.
     paths-ignore:
+      - '.github/**'
+      - 'fastlane/**'
+      - 'Gemfile'
+      - 'Gemfile.lock'
+      - 'PursuitTimer.Tests/**'
+      - 'PursuitTimer.UITests/**'
       - '**/*.md'
       - '**/*.gitignore'
       - '**/*.gitattributes'
