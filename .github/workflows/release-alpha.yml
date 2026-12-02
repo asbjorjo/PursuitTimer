@@ -67,23 +67,12 @@ jobs:
         uses: dotnet/nbgv@master
         id: nbgv
 
-      # Without a required reviewer, GitHub would run the store jobs straight
-      # away. Fail closed: no protected environments, no alpha.
+      # Fail closed: no protected environments, no alpha.
       - name: Check that each store needs approval
         id: gate
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gated=true
-          for env in alpha-play alpha-testflight; do
-            reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/$env" \
-              --jq '[.protection_rules[]? | select(.type == "required_reviewers")] | length' 2>/dev/null || echo 0)
-            if [ "${reviewers:-0}" -lt 1 ]; then
-              echo "::warning::Environment $env is missing or has no required reviewer; no alpha is built."
-              gated=false
-            fi
-          done
-          echo "gated=$gated" >> "$GITHUB_OUTPUT"
+        uses: ./.github/actions/require-approval
+        with:
+          environments: alpha-play alpha-testflight
 
       - name: Build number
         id: build
