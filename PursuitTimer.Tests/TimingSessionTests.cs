@@ -145,4 +145,31 @@ public class TimingSessionTests
         Assert.Equal(Target(12, 0.5, 0.25), Target(12, 0.5, 0.25));
         Assert.NotEqual(Target(12, 0.5, 0.25), Target(12, 0.5, 0.3));
     }
+
+    [Fact]
+    public void MeasuredSplit_StartsSessionAtItsStart()
+    {
+        TimingSession session = new() { Target = Target(12) };
+
+        session.AddSplit(Start.AddSeconds(12.5), TimeSpan.FromSeconds(12.5));
+
+        Assert.True(session.IsRunning);
+        Assert.Equal(Start, session.StartTime);
+        TimingSplit split = Assert.Single(session.Splits);
+        Assert.Equal(TimeSpan.FromSeconds(12.5), split.Split);
+        Assert.Equal(TimeSpan.FromSeconds(0.5), split.DeltaTarget);
+    }
+
+    [Fact]
+    public void MeasuredSplits_KeepTheirOwnDurations()
+    {
+        TimingSession session = new();
+
+        // Results need not follow each other: the gap between them is not a split.
+        session.AddSplit(Start.AddSeconds(12), TimeSpan.FromSeconds(12));
+        session.AddSplit(Start.AddSeconds(40), TimeSpan.FromSeconds(11.5));
+
+        Assert.Equal([TimeSpan.FromSeconds(12), TimeSpan.FromSeconds(11.5)], session.Splits.Select(x => x.Split));
+        Assert.Equal(TimeSpan.FromSeconds(-0.5), session.Splits.Last().DeltaPrevious);
+    }
 }
