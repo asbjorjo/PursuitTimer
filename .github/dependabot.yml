@@ -9,3 +9,7 @@ updates:
     directory: "/" # Location of package manifests
     schedule:
       interval: "daily"
+    # Conventional Commits titles, e.g. "chore(deps): bump X from 1.0 to 1.1"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
