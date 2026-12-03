@@ -251,7 +251,7 @@ jobs:
       # TestFlight's internal group, set to automatic distribution, gets every upload.
       - name: Upload to TestFlight
         if: env.PUBLISH == 'true'
-        uses: apple-actions/upload-testflight-build@v4
+        uses: apple-actions/upload-testflight-build@v5
         with:
           app-type: ios
           app-path: ${{ steps.build.outputs.ipa }}
