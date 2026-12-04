@@ -164,9 +164,8 @@ public partial class SettingsPageModel : ObservableObject
 
     public List<LiveSplitOption> LiveSplitOptions { get; } =
     [
-        new(LiveSplitChoice.PursuitLines, AppResources.LiveSplitPursuitLines),
-        new(LiveSplitChoice.GreenLineLaps, AppResources.LiveSplitGreenLineLaps),
-        new(LiveSplitChoice.EveryPoint, AppResources.LiveSplitEveryPoint),
+        new(LiveSplitChoice.GreenLine, AppResources.LiveSplitGreenLine),
+        new(LiveSplitChoice.RedLine, AppResources.LiveSplitRedLine),
     ];
 
     [ObservableProperty]
@@ -305,7 +304,7 @@ public partial class SettingsPageModel : ObservableObject
             LiveEnabled,
             SelectedLiveRider?.Id,
             SelectedLiveRider?.Id is null ? null : SelectedLiveRider.Name,
-            SelectedLiveSplit?.Choice ?? LiveSplitChoice.PursuitLines);
+            SelectedLiveSplit?.Choice ?? LiveSplitChoice.GreenLine);
         if (live != LiveHelper.GetSettings())
         {
             LiveHelper.SaveSettings(live);

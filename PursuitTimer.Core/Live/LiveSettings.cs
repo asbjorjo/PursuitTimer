@@ -7,23 +7,21 @@ using PursuitTimer.Storage;
 
 namespace PursuitTimer.Live;
 
-/// <summary>Which passings become splits, in words a rider picks from.</summary>
+/// <summary>The line whose passings trigger laps, in words a rider picks from.</summary>
 public enum LiveSplitChoice
 {
-    /// <summary>Half laps: the green and red pursuit lines.</summary>
-    PursuitLines,
-    /// <summary>Full laps at the green line.</summary>
-    GreenLineLaps,
-    /// <summary>Every timing point passed.</summary>
-    EveryPoint,
+    /// <summary>Laps at the green pursuit line.</summary>
+    GreenLine,
+    /// <summary>Laps at the red pursuit line.</summary>
+    RedLine,
 }
 
 /// <summary>
-/// Live timing settings: on or off, the rider followed (null: the signed-in rider) and the splits.
+/// Live timing settings: on or off, the rider followed (null: the signed-in rider) and the lap line.
 /// </summary>
 public sealed record LiveSettings(bool Enabled, Guid? RiderId, string RiderName, LiveSplitChoice Splits)
 {
-    public static LiveSettings Default { get; } = new(false, null, null, LiveSplitChoice.PursuitLines);
+    public static LiveSettings Default { get; } = new(false, null, null, LiveSplitChoice.GreenLine);
 }
 
 public class LiveSettingsStore
@@ -49,7 +47,7 @@ public class LiveSettingsStore
             _store.Get(KeyEnabled, false),
             Guid.TryParse(rider, out Guid id) ? id : null,
             Guid.TryParse(rider, out _) ? _store.Get<string>(KeyRiderName, null) : null,
-            Enum.TryParse(splits, out LiveSplitChoice choice) && Enum.IsDefined(choice) ? choice : LiveSplitChoice.PursuitLines);
+            Enum.TryParse(splits, out LiveSplitChoice choice) && Enum.IsDefined(choice) ? choice : LiveSplitChoice.GreenLine);
     }
 
     public void Save(LiveSettings value)
@@ -62,7 +60,7 @@ public class LiveSettingsStore
 }
 
 /// <summary>
-/// Turns a <see cref="LiveSplitChoice"/> into the timing points to split at, from the names of the
+/// Turns a <see cref="LiveSplitChoice"/> into the timing points that trigger laps, from the names of the
 /// points the rider passed. Tracks name their pursuit lines by colour, in English or Norwegian.
 /// </summary>
 public static partial class LiveSplitPoints
@@ -79,16 +77,12 @@ public static partial class LiveSplitPoints
 
     /// <summary>
     /// The split source for a choice. When no point carries the colour the choice needs (names not
-    /// known yet, or the track names its lines otherwise), every point is used, so splits still show.
+    /// known yet, or the track names its lines otherwise), the first point passed triggers laps.
     /// </summary>
     public static LiveSplitSource Resolve(LiveSplitChoice choice, IReadOnlyDictionary<Guid, string> pointNames)
     {
-        HashSet<Guid> points = choice switch
-        {
-            LiveSplitChoice.PursuitLines => [.. pointNames.Where(x => IsGreen(x.Value) || IsRed(x.Value)).Select(x => x.Key)],
-            LiveSplitChoice.GreenLineLaps => [.. pointNames.Where(x => IsGreen(x.Value)).Select(x => x.Key)],
-            _ => [],
-        };
+        Func<string, bool> matches = choice == LiveSplitChoice.RedLine ? IsRed : IsGreen;
+        HashSet<Guid> points = [.. pointNames.Where(x => matches(x.Value)).Select(x => x.Key)];
 
         return new LiveSplitSource.Points(points);
     }

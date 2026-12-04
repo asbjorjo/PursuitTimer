@@ -610,7 +610,7 @@ namespace PursuitTimer.Resources.Strings {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Mellomtider.
+        ///   Looks up a localized string similar to Rundelinje.
         /// </summary>
         public static string LiveSplits {
             get {
@@ -619,29 +619,20 @@ namespace PursuitTimer.Resources.Strings {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Grønn og rød linje.
+        ///   Looks up a localized string similar to Grønn linje.
         /// </summary>
-        public static string LiveSplitPursuitLines {
+        public static string LiveSplitGreenLine {
             get {
-                return ResourceManager.GetString("LiveSplitPursuitLines", resourceCulture);
+                return ResourceManager.GetString("LiveSplitGreenLine", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Runder ved grønn linje.
+        ///   Looks up a localized string similar to Rød linje.
         /// </summary>
-        public static string LiveSplitGreenLineLaps {
+        public static string LiveSplitRedLine {
             get {
-                return ResourceManager.GetString("LiveSplitGreenLineLaps", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Alle tidspunkter.
-        /// </summary>
-        public static string LiveSplitEveryPoint {
-            get {
-                return ResourceManager.GetString("LiveSplitEveryPoint", resourceCulture);
+                return ResourceManager.GetString("LiveSplitRedLine", resourceCulture);
             }
         }
         

@@ -36,7 +36,7 @@ public class LiveTests(AppFixture fixture) : AppTest(fixture)
     }
 
     [Fact]
-    public void Replay_ShowsHalfLapsFromVeloTime()
+    public void Replay_ShowsLapsAtTheGreenLineFromVeloTime()
     {
         WriteReplay();
         try
@@ -47,8 +47,8 @@ public class LiveTests(AppFixture fixture) : AppTest(fixture)
             Assert.Contains("Replay rider", ScrollTo("LiveSignedInText").Text);
             Find("SaveButton").Click();
 
-            // Pursuit lines: green 0, red 9.1, green 17.5, red 26.62 give 9.10, 8.40, 9.12.
-            // The 200 m loop is passed too, so every point would end on 3.38 instead.
+            // The lap before live timing started isn't shown. From green 0, the lap to green 17.5
+            // is a split, and the red line at 26.62 shows the time since green: 9.12.
             Assert.True(WaitFor(() => Exists("TimingText") && TimingText == "09.12", TimeSpan.FromSeconds(20)), $"Timing shows {TimingText}");
             Assert.True(WaitFor(() => Find("LiveStatusText").Text == "Live", Timeout), Find("LiveStatusText").Text);
 
@@ -56,8 +56,8 @@ public class LiveTests(AppFixture fixture) : AppTest(fixture)
             TapTiming();
             Assert.Equal("09.12", TimingText);
             Tab("Summary");
-            Assert.True(WaitFor(() => FindAll("SummarySplit").Count == 3, Timeout), $"Found {FindAll("SummarySplit").Count} splits");
-            FindText("00:08.400");
+            Assert.True(WaitFor(() => FindAll("SummarySplit").Count == 1, Timeout), $"Found {FindAll("SummarySplit").Count} splits");
+            FindText("00:17.500");
             Tab("Timing");
         }
         finally
@@ -103,8 +103,10 @@ public class LiveTests(AppFixture fixture) : AppTest(fixture)
         StringBuilder stream = new();
         stream.Append("event: session\ndata: ").Append($$"""{"riderId":"{{Rider}}","session":{{summary}}}""").Append("\n\n");
 
-        // green, red, 200 m start, green, red, 200 m start
-        (string Point, double Seconds)[] passings = [(Green, 0), (Red, 9.1), (Start200, 12), (Green, 17.5), (Red, 26.62), (Start200, 30)];
+        // A lap before live timing starts (up to the 200 m start at -8 s), then green, red,
+        // 200 m start, green, red.
+        (string Point, double Seconds)[] passings =
+            [(Green, -20), (Red, -11), (Start200, -8), (Green, 0), (Red, 9.1), (Start200, 12), (Green, 17.5), (Red, 26.62)];
         DateTimeOffset t0 = new(2026, 12, 1, 18, 0, 0, TimeSpan.Zero);
         for (int i = 1; i < passings.Length; i++)
         {
@@ -132,6 +134,7 @@ public class LiveTests(AppFixture fixture) : AppTest(fixture)
             ["stream"] = stream.ToString(),
             ["points"] = new Dictionary<string, string> { [Green] = "Green line", [Red] = "Red line", [Start200] = "200m start" },
             ["riders"] = Array.Empty<object>(),
+            ["latest"] = t0.AddSeconds(-8),
         });
 
         App.ExecuteScript("mobile: pushFile", new Dictionary<string, object>

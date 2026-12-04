@@ -18,6 +18,8 @@ public partial class TimingPageModel : ObservableRecipient, IRecipient<TimingTar
     private TimingSettings _settings = TimingSettings.Default;
     private LiveSettings _live = LiveSettings.Default;
     private CancellationTokenSource _liveRun;
+    private bool _liveResume;
+    private LiveIntermediate _intermediate;
 
     [ObservableProperty]
     public partial Color TextColor {  get; set; } = Application.Current?.RequestedTheme == AppTheme.Dark ? Colors.White : Colors.Black;
@@ -85,6 +87,14 @@ public partial class TimingPageModel : ObservableRecipient, IRecipient<TimingTar
 
         TimingColor = Timingcolor();
         TextColor = Textcolor();
+
+        // Live, past a point that doesn't trigger laps: the time since the lap began, uncoloured.
+        if (IsLive && _intermediate is not null)
+        {
+            TimingText = _intermediate.SinceLap.ToString(TimingSplitFormat);
+            TimingColor = Colors.Transparent;
+            TextColor = Application.Current.RequestedTheme == AppTheme.Dark ? Colors.White : Colors.Black;
+        }
 
         // In live mode nothing runs on the phone: the other tabs stay open.
         TimingState state = new TimingState(_session.IsRunning && !IsLive);
@@ -182,6 +192,8 @@ public partial class TimingPageModel : ObservableRecipient, IRecipient<TimingTar
         StopLive();
         _live = message.Value;
         IsLive = _live.Enabled;
+        _liveResume = false;
+        _intermediate = null;
 
         // Switching between live and tapped timing keeps the session so far in history.
         if (wasLive != IsLive)
@@ -195,14 +207,27 @@ public partial class TimingPageModel : ObservableRecipient, IRecipient<TimingTar
 
     public void Receive(AppForegroundChangedMessage message)
     {
-        if (message.Value) StartLive();
+        if (message.Value) StartLive(resume: true);
         else StopLive();
     }
 
-    /// <summary>Follows the live rider while live timing is on; does nothing when it already runs.</summary>
-    private void StartLive()
+    /// <summary>
+    /// Follows the live rider while live timing is on; does nothing when it already runs. Only
+    /// passings from now on show, unless it resumes the run since the app or live timing started.
+    /// </summary>
+    private void StartLive(bool resume = false)
     {
         if (!IsLive || _liveRun is not null) return;
+
+        resume |= _liveResume;
+        _liveResume = true;
+        if (!resume && _session.IsRunning)
+        {
+            // A fresh start shows nothing from before it: keep the earlier session in history.
+            _session = TimingSessionHelper.ResetTimingSession();
+            _intermediate = null;
+            UpdateState();
+        }
 
         CancellationTokenSource run = new();
         _liveRun = run;
@@ -215,7 +240,7 @@ public partial class TimingPageModel : ObservableRecipient, IRecipient<TimingTar
             LiveFeedStatus end;
             try
             {
-                end = await LiveHelper.Timing.RunAsync(settings, TimingTargetHelper.GetTimingTarget, run.Token);
+                end = await LiveHelper.Timing.RunAsync(settings, TimingTargetHelper.GetTimingTarget, resume, run.Token);
             }
             catch (Exception e)
             {
@@ -257,6 +282,7 @@ public partial class TimingPageModel : ObservableRecipient, IRecipient<TimingTar
             }
 
             _session = update.Session;
+            _intermediate = update.Intermediate;
             TimingSessionHelper.SaveTimingSession(_session);
             SetLiveStatus(update.Status);
             UpdateState();

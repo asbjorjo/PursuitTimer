@@ -301,16 +301,13 @@
     <value>Me</value>
   </data>
   <data name="LiveSplits" xml:space="preserve">
-    <value>Splits</value>
+    <value>Lap line</value>
   </data>
-  <data name="LiveSplitPursuitLines" xml:space="preserve">
-    <value>Green and red line</value>
+  <data name="LiveSplitGreenLine" xml:space="preserve">
+    <value>Green line</value>
   </data>
-  <data name="LiveSplitGreenLineLaps" xml:space="preserve">
-    <value>Laps at the green line</value>
-  </data>
-  <data name="LiveSplitEveryPoint" xml:space="preserve">
-    <value>Every timing point</value>
+  <data name="LiveSplitRedLine" xml:space="preserve">
+    <value>Red line</value>
   </data>
   <data name="LiveHint" xml:space="preserve">
     <value>Splits come from the track's timing loops instead of taps. Coaches can follow riders who invited them on VeloTime.</value>
