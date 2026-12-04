@@ -61,7 +61,7 @@ jobs:
         fetch-depth: ${{ (matrix.language != 'csharp' && 1) || 0 }}
 
     - name: Setup dotnet
-      uses: actions/setup-dotnet@v4
+      uses: actions/setup-dotnet@v6
       with:
         dotnet-version: 11
 
