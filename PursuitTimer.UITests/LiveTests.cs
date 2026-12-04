@@ -27,7 +27,8 @@ public class LiveTests(AppFixture fixture) : AppTest(fixture)
 
         live.Click();
         ScrollTo("LiveSignInButton");
-        ScrollTo("LiveSplitPicker");
+        ScrollTo("LiveLapPicker");
+        ScrollTo("LiveNoTrackText");
 
         // Cancel keeps live timing off.
         Find("CancelButton").Click();
@@ -59,6 +60,16 @@ public class LiveTests(AppFixture fixture) : AppTest(fixture)
             Assert.True(WaitFor(() => FindAll("SummarySplit").Count == 1, Timeout), $"Found {FindAll("SummarySplit").Count} splits");
             FindText("00:17.500");
             Tab("Timing");
+
+            // The session showed the track's points: the red line and the 200 m start can show
+            // intermediates; the green line gives laps.
+            Tab("Settings");
+            ScrollTo("LiveLapPicker");
+            ScrollTo("LiveIntermediateSwitch");
+            Assert.True(WaitFor(() => FindAll("LiveIntermediateSwitch").Count == 2, Timeout), $"Found {FindAll("LiveIntermediateSwitch").Count} intermediates");
+            Assert.False(Exists("LiveNoTrackText"));
+            Find("CancelButton").Click();
+            Find("TimingText");
         }
         finally
         {
@@ -98,7 +109,7 @@ public class LiveTests(AppFixture fixture) : AppTest(fixture)
 
     private void WriteReplay()
     {
-        string summary = $$"""{"id":"{{Session}}","facilityId":"00000000-0000-0000-0000-000000000000","timeStart":"2026-12-01T18:00:00+00:00","timeEnd":"2026-12-01T18:00:30+00:00","timeOnTrack":"00:00:30","movingTime":"00:00:30","distanceMetres":312.5,"averageSpeed":10.4,"maxSpeed":11.2,"validEntryCount":0,"items":[]}""";
+        string summary = $$"""{"id":"{{Session}}","facilityId":"fa010000-0000-0000-0000-000000000001","timeStart":"2026-12-01T18:00:00+00:00","timeEnd":"2026-12-01T18:00:30+00:00","timeOnTrack":"00:00:30","movingTime":"00:00:30","distanceMetres":312.5,"averageSpeed":10.4,"maxSpeed":11.2,"validEntryCount":0,"items":[]}""";
 
         StringBuilder stream = new();
         stream.Append("event: session\ndata: ").Append($$"""{"riderId":"{{Rider}}","session":{{summary}}}""").Append("\n\n");

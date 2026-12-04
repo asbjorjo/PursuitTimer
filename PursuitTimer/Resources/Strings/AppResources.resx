@@ -300,15 +300,6 @@
   <data name="LiveRiderMe" xml:space="preserve">
     <value>Meg</value>
   </data>
-  <data name="LiveSplits" xml:space="preserve">
-    <value>Rundelinje</value>
-  </data>
-  <data name="LiveSplitGreenLine" xml:space="preserve">
-    <value>Grønn linje</value>
-  </data>
-  <data name="LiveSplitRedLine" xml:space="preserve">
-    <value>Rød linje</value>
-  </data>
   <data name="LiveHint" xml:space="preserve">
     <value>Mellomtidene kommer fra banens tidtakingssløyfer i stedet for trykk. Trenere kan følge ryttere som har invitert dem på VeloTime.</value>
   </data>
@@ -332,5 +323,17 @@
   </data>
   <data name="LiveStopped" xml:space="preserve">
     <value>Live · pause</value>
+  </data>
+  <data name="LiveLapPoint" xml:space="preserve">
+    <value>Rundepunkt</value>
+  </data>
+  <data name="LiveLapGreenLine" xml:space="preserve">
+    <value>Grønn linje</value>
+  </data>
+  <data name="LiveIntermediates" xml:space="preserve">
+    <value>Mellomtider</value>
+  </data>
+  <data name="LiveNoTrack" xml:space="preserve">
+    <value>Banens tidspunkter kan velges her etter første økt med live tidtaking. Til da gir grønn linje runder, og alle andre punkter viser mellomtider.</value>
   </data>
 </root>

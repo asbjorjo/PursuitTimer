@@ -610,33 +610,6 @@ namespace PursuitTimer.Resources.Strings {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Rundelinje.
-        /// </summary>
-        public static string LiveSplits {
-            get {
-                return ResourceManager.GetString("LiveSplits", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Grønn linje.
-        /// </summary>
-        public static string LiveSplitGreenLine {
-            get {
-                return ResourceManager.GetString("LiveSplitGreenLine", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Rød linje.
-        /// </summary>
-        public static string LiveSplitRedLine {
-            get {
-                return ResourceManager.GetString("LiveSplitRedLine", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Mellomtidene kommer fra banens tidtakingssløyfer i stedet for trykk. Trenere kan følge ryttere som har invitert dem på VeloTime..
         /// </summary>
         public static string LiveHint {
@@ -707,5 +680,41 @@ namespace PursuitTimer.Resources.Strings {
                 return ResourceManager.GetString("LiveStopped", resourceCulture);
             }
         }
+        /// <summary>
+        ///   Looks up a localized string similar to Rundepunkt.
+        /// </summary>
+        public static string LiveLapPoint {
+            get {
+                return ResourceManager.GetString("LiveLapPoint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Grønn linje.
+        /// </summary>
+        public static string LiveLapGreenLine {
+            get {
+                return ResourceManager.GetString("LiveLapGreenLine", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mellomtider.
+        /// </summary>
+        public static string LiveIntermediates {
+            get {
+                return ResourceManager.GetString("LiveIntermediates", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Banens tidspunkter kan velges her etter første økt med live tidtaking.
+        /// </summary>
+        public static string LiveNoTrack {
+            get {
+                return ResourceManager.GetString("LiveNoTrack", resourceCulture);
+            }
+        }
+        
     }
 }

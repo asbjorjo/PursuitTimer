@@ -150,17 +150,18 @@ public class LiveSessionTracker
     }
 
     /// <summary>
-    /// When the newest passing is at another point than the lap points, the time from the last lap
-    /// passing to it; otherwise null.
+    /// When the newest passing (hidden points left out) is at another point than the lap points,
+    /// the time from the last lap passing to it; otherwise null.
     /// </summary>
     public LiveIntermediate Intermediate(LiveSplitSource source)
     {
         if (source is not LiveSplitSource.Points points) return null;
 
         List<Passing> passings = Passings();
+        HashSet<Guid> laps = LapPoints(points, passings);
+        passings = [.. passings.Where(x => laps.Contains(x.Point) || !points.Hidden.Contains(x.Point))];
         if (passings.Count == 0) return null;
 
-        HashSet<Guid> laps = LapPoints(points, passings);
         Passing newest = passings[^1];
         if (laps.Contains(newest.Point)) return null;
 

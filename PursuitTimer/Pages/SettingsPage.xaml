@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:strings="clr-namespace:PursuitTimer.Resources.Strings"
              xmlns:pageModels="clr-namespace:PursuitTimer.Pages.Models"
+             xmlns:models="clr-namespace:PursuitTimer.Models"
              xmlns:controls="clr-namespace:PursuitTimer.Controls"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              x:Class="PursuitTimer.Pages.SettingsPage"
@@ -296,17 +297,42 @@
                             </Grid>
                             <BoxView Style="{StaticResource Divider}"/>
                             <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="52">
-                                <Label Style="{StaticResource RowLabel}" Text="{x:Static strings:AppResources.LiveSplits}"/>
+                                <Label Style="{StaticResource RowLabel}" Text="{x:Static strings:AppResources.LiveLapPoint}"/>
                                 <Picker
                                     Grid.Column="1"
-                                    AutomationId="LiveSplitPicker"
+                                    AutomationId="LiveLapPicker"
                                     FontSize="17"
                                     VerticalOptions="Center"
                                     HorizontalTextAlignment="End"
                                     TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
-                                    ItemsSource="{Binding LiveSplitOptions}"
-                                    SelectedItem="{Binding SelectedLiveSplit}"/>
+                                    ItemsSource="{Binding LiveLapPoints}"
+                                    SelectedItem="{Binding SelectedLiveLap}"/>
                             </Grid>
+                            <BoxView Style="{StaticResource Divider}" IsVisible="{Binding HasLiveTrack}"/>
+                            <Label
+                                Style="{StaticResource RowLabel}"
+                                Margin="0,12,0,4"
+                                IsVisible="{Binding HasLiveTrack}"
+                                Text="{x:Static strings:AppResources.LiveIntermediates}"/>
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding LiveIntermediates}" IsVisible="{Binding HasLiveTrack}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="models:LiveIntermediateOption">
+                                        <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="44">
+                                            <Label Style="{StaticResource RowLabel}" Text="{Binding Name}" LineBreakMode="TailTruncation"/>
+                                            <Switch
+                                                Grid.Column="1"
+                                                AutomationId="LiveIntermediateSwitch"
+                                                VerticalOptions="Center"
+                                                IsToggled="{Binding Shown}"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                            <Label
+                                Style="{StaticResource Hint}"
+                                AutomationId="LiveNoTrackText"
+                                IsVisible="{Binding HasNoLiveTrack}"
+                                Text="{x:Static strings:AppResources.LiveNoTrack}"/>
                         </VerticalStackLayout>
                     </VerticalStackLayout>
                 </Border>

@@ -22,6 +22,8 @@ public class LiveTiming
     private readonly object _gate = new();
     private Dictionary<Guid, string> _knownNames = [];
     private (LiveSettings Settings, DateTimeOffset? Since)? _started;
+    private Guid? _trackFacility;
+    private LiveTrack _track;
 
     public LiveTiming(LiveFeedClient client, CoursePointNames names, TimeProvider time = null)
     {
@@ -32,6 +34,9 @@ public class LiveTiming
 
     /// <summary>Raised from a background thread.</summary>
     public event EventHandler<LiveTimingUpdate> Updated;
+
+    /// <summary>The timing points of the facility being ridden were read. Raised from a background thread.</summary>
+    public event EventHandler<LiveTrack> TrackFound;
 
     /// <summary>
     /// Follows the settings' rider until cancelled or the feed stops (sign-in needed, not allowed).
@@ -47,8 +52,17 @@ public class LiveTiming
 
         void Publish(bool newSession)
         {
+            Guid? facility;
+            lock (tracker) facility = tracker.Session?.FacilityId;
             LiveSplitSource source;
-            lock (_gate) source = LiveSplitPoints.Resolve(settings.Splits, _knownNames);
+            lock (_gate)
+            {
+                // On a known track, its points; a lap point from another track doesn't apply.
+                IReadOnlyDictionary<Guid, string> names = _track is not null && _track.FacilityId == facility
+                    ? _track.Points.ToDictionary(x => x.Id, x => x.Name)
+                    : _knownNames;
+                source = LiveSplitPoints.Resolve(settings, names);
+            }
             TimingSession session;
             LiveIntermediate intermediate;
             lock (tracker)
@@ -68,6 +82,7 @@ public class LiveTiming
         feed.SessionChanged += (_, newSession) =>
         {
             Publish(newSession);
+            _ = FindTrackAsync(tracker, () => Publish(false), cancellationToken);
             _ = NameNewPointsAsync(tracker, () => Publish(false), cancellationToken);
         };
 
@@ -101,6 +116,45 @@ public class LiveTiming
         {
             return null;
         }
+    }
+
+    /// <summary>Reads the points of the facility being ridden, once per facility.</summary>
+    private async Task FindTrackAsync(LiveSessionTracker tracker, Action republish, CancellationToken cancellationToken)
+    {
+        Guid? facility;
+        lock (tracker) facility = tracker.Session?.FacilityId;
+        if (facility is not Guid id || id == Guid.Empty) return;
+        lock (_gate)
+        {
+            if (_trackFacility == id) return;
+            _trackFacility = id;
+        }
+
+        LiveTrack track;
+        try
+        {
+            track = await _names.GetTrackAsync(id, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            track = null;
+        }
+
+        if (track is null)
+        {
+            // Tried again with the next passing.
+            lock (_gate) if (_trackFacility == id) _trackFacility = null;
+            return;
+        }
+
+        lock (_gate)
+        {
+            _knownNames = new Dictionary<Guid, string>(_knownNames.Where(x => track.Points.All(y => y.Id != x.Key))
+                .Concat(track.Points.Select(x => new KeyValuePair<Guid, string>(x.Id, x.Name))));
+            _track = track;
+        }
+        TrackFound?.Invoke(this, track);
+        republish();
     }
 
     private async Task NameNewPointsAsync(LiveSessionTracker tracker, Action republish, CancellationToken cancellationToken)

@@ -22,7 +22,7 @@ public class LiveSettingsTests
     public void Saved_IsReadBack()
     {
         LiveSettingsStore store = new(new MemoryStore());
-        LiveSettings saved = new(true, OtherRider, "Kari", LiveSplitChoice.RedLine);
+        LiveSettings saved = new(true, OtherRider, "Kari", Red, new HashSet<Guid> { Start200, Green });
 
         store.Save(saved);
 
@@ -33,20 +33,37 @@ public class LiveSettingsTests
     public void BackToMe_ForgetsTheRiderName()
     {
         LiveSettingsStore store = new(new MemoryStore());
-        store.Save(new LiveSettings(true, OtherRider, "Kari", LiveSplitChoice.RedLine));
+        store.Save(new LiveSettings(true, OtherRider, "Kari", Red, null));
 
-        store.Save(new LiveSettings(true, null, "Kari", LiveSplitChoice.RedLine));
+        store.Save(new LiveSettings(true, null, "Kari", Red, null));
 
-        Assert.Equal(new LiveSettings(true, null, null, LiveSplitChoice.RedLine), store.Get());
+        Assert.Equal(new LiveSettings(true, null, null, Red, null), store.Get());
     }
 
     [Fact]
-    public void UnknownChoice_FallsBackToTheGreenLine()
+    public void BrokenValues_AreLeftOut()
     {
         MemoryStore memory = new();
-        memory.Set(LiveSettingsStore.KeySplits, "Sideways");
+        memory.Set(LiveSettingsStore.KeyLapPoint, "Sideways");
+        memory.Set(LiveSettingsStore.KeyHiddenPoints, $"x,{Red},");
 
-        Assert.Equal(LiveSplitChoice.GreenLine, new LiveSettingsStore(memory).Get().Splits);
+        LiveSettings settings = new LiveSettingsStore(memory).Get();
+
+        Assert.Null(settings.LapPoint);
+        Assert.Equal([Red], settings.HiddenPoints);
+    }
+
+    [Fact]
+    public void Track_IsReadBack()
+    {
+        LiveSettingsStore store = new(new MemoryStore());
+        Assert.Null(store.GetTrack());
+
+        store.SaveTrack(new LiveTrack(Lap250, [new LiveTrackPoint(Green, "Green line"), new LiveTrackPoint(Red, "Red line")]));
+
+        LiveTrack track = store.GetTrack();
+        Assert.Equal(Lap250, track.FacilityId);
+        Assert.Equal(["Green line", "Red line"], track.Points.Select(x => x.Name));
     }
 
     [Theory]
@@ -75,27 +92,74 @@ public class LiveSettingsTests
         [Start200] = "200m start",
     };
 
+    private static LiveSettings Choosing(Guid? lap, params Guid[] hidden) => new(true, null, null, lap, hidden.ToHashSet());
+
     [Fact]
-    public void GreenLine_IsTheGreenPoint()
+    public void ByDefault_TheGreenLineGivesLaps()
     {
-        Assert.Equal(new LiveSplitSource.Points(new HashSet<Guid> { Green }), LiveSplitPoints.Resolve(LiveSplitChoice.GreenLine, Names));
+        Assert.Equal(new LiveSplitSource.Points(new HashSet<Guid> { Green }), LiveSplitPoints.Resolve(Choosing(null), Names));
     }
 
     [Fact]
-    public void RedLine_IsTheRedPoint()
+    public void ChosenPoint_GivesLapsAndHiddenPointsCarryOver()
     {
-        Assert.Equal(new LiveSplitSource.Points(new HashSet<Guid> { Red }), LiveSplitPoints.Resolve(LiveSplitChoice.RedLine, Names));
+        Assert.Equal(new LiveSplitSource.Points(new HashSet<Guid> { Start200 }, new HashSet<Guid> { Green }),
+            LiveSplitPoints.Resolve(Choosing(Start200, Green), Names));
+        Assert.Equal(new LiveSplitSource.Points(new HashSet<Guid> { Red }), LiveSplitPoints.Resolve(Choosing(Red), new Dictionary<Guid, string>()));
+    }
+
+    [Fact]
+    public void ChosenPointOfAnotherTrack_FallsBackToTheGreenLine()
+    {
+        Assert.Equal(new LiveSplitSource.Points(new HashSet<Guid> { Green }), LiveSplitPoints.Resolve(Choosing(Lap250), Names));
     }
 
     [Fact]
     public void WithoutColouredNames_TheFirstPointPassedIsUsed()
     {
-        Assert.Equal(LiveSplitSource.Points.FirstPassed, LiveSplitPoints.Resolve(LiveSplitChoice.GreenLine, new Dictionary<Guid, string> { [Start200] = "200m start" }));
+        Assert.Equal(LiveSplitSource.Points.FirstPassed, LiveSplitPoints.Resolve(Choosing(null), new Dictionary<Guid, string> { [Start200] = "200m start" }));
     }
 }
 
 public class CoursePointNamesTests
 {
+    [Fact]
+    public async Task Track_ListsLayoutPointsInOrder()
+    {
+        QueueHandler handler = new();
+        handler.Then(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent($$$"""
+                [
+                  {"id":"{{{Guid.NewGuid()}}}","facilityId":"{{{Lap250}}}","inUse":false,"segments":[
+                    {"order":0,"start":{"id":"{{{OtherRider}}}","name":"Old"},"end":{"id":"{{{Green}}}","name":"Green line"}}]},
+                  {"id":"{{{Guid.NewGuid()}}}","facilityId":"{{{Lap250}}}","inUse":true,"segments":[
+                    {"order":1,"start":{"id":"{{{Red}}}","name":"Red line"},"end":{"id":"{{{Start200}}}","name":"200m start"}},
+                    {"order":0,"start":{"id":"{{{Green}}}","name":"Green line"},"end":{"id":"{{{Red}}}","name":"Red line"}},
+                    {"order":2,"start":{"id":"{{{Start200}}}","name":"200m start"},"end":{"id":"{{{Green}}}","name":"Green line"}}]}
+                ]
+                """),
+        });
+        CoursePointNames names = new(new HttpClient(handler) { BaseAddress = new Uri("https://api.example.test/api/facilities/") });
+
+        LiveTrack track = await names.GetTrackAsync(Lap250, TestContext.Current.CancellationToken);
+
+        Assert.Equal($"/api/facilities/facility/{Lap250}/layouts", handler.Requests[0].RequestUri.PathAndQuery);
+        Assert.Equal([Green, Red, Start200, OtherRider], track.Points.Select(x => x.Id));
+        // The names are known from the layout, without asking for each point.
+        Assert.Equal("Red line", (await names.GetAsync([Red], TestContext.Current.CancellationToken))[Red]);
+        Assert.Single(handler.Requests);
+    }
+
+    [Fact]
+    public async Task Track_NullWhenItCantBeRead()
+    {
+        QueueHandler handler = new() { WhenEmpty = HttpStatusCode.ServiceUnavailable };
+        CoursePointNames names = new(new HttpClient(handler) { BaseAddress = new Uri("https://api.example.test/api/facilities/") });
+
+        Assert.Null(await names.GetTrackAsync(Lap250, TestContext.Current.CancellationToken));
+    }
+
     private static HttpResponseMessage Point(Guid id, string name) => new(HttpStatusCode.OK)
     {
         Content = new StringContent($$"""{"id":"{{id}}","name":"{{name}}","timingPointId":null}"""),
@@ -153,7 +217,7 @@ public class LiveTimingTests
     }
 
     /// <summary>Runs until an update matches, then stops; returns every update.</summary>
-    private static async Task<List<LiveTimingUpdate>> RunUntil(LiveTiming live, Func<LiveTimingUpdate, bool> done, bool resume = false)
+    private static async Task<List<LiveTimingUpdate>> RunUntil(LiveTiming live, Func<LiveTimingUpdate, bool> done, bool resume = false, LiveSettings settings = null)
     {
         List<LiveTimingUpdate> updates = [];
         TaskCompletionSource seen = new();
@@ -164,7 +228,7 @@ public class LiveTimingTests
         };
         using CancellationTokenSource cancel = new();
 
-        Task<LiveFeedStatus> run = live.RunAsync(new LiveSettings(true, null, null, LiveSplitChoice.GreenLine), () => new TimingTarget(), resume, cancel.Token);
+        Task<LiveFeedStatus> run = live.RunAsync(settings ?? new LiveSettings(true, null, null, null, null), () => new TimingTarget(), resume, cancel.Token);
         await seen.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         cancel.Cancel();
         await run.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
@@ -219,5 +283,46 @@ public class LiveTimingTests
 
         Assert.Equal(17.7, Math.Round(updates.Last().Session.Splits[0].Split.TotalSeconds, 3));
         Assert.Equal(3, api.Requests.Count);
+    }
+
+    private sealed class PathHandler(Dictionary<string, string> bodies) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(bodies.TryGetValue(request.RequestUri.AbsolutePath, out string body)
+                ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) }
+                : new HttpResponseMessage(HttpStatusCode.NotFound));
+    }
+
+    [Fact]
+    public async Task ChosenLapPoint_FromTheTrackLayout()
+    {
+        QueueHandler api = new();
+        LiveSessionSummary session = Summary() with { FacilityId = Lap250 };
+        api.Then(Status(HttpStatusCode.NoContent))
+            .Then(Stream([SessionEvent(session), .. PursuitSamples(0, 9, 12, 17.5, 26.6, 30, 35.2).Select(SampleEvent)]));
+        PathHandler facilities = new(new()
+        {
+            [$"/api/facilities/facility/{Lap250}/layouts"] = $$$"""
+                [{"inUse":true,"segments":[
+                  {"order":0,"start":{"id":"{{{Green}}}","name":"Green line"},"end":{"id":"{{{Red}}}","name":"Red line"}},
+                  {"order":1,"start":{"id":"{{{Red}}}","name":"Red line"},"end":{"id":"{{{Start200}}}","name":"200 m"}}]}]
+                """,
+        });
+        LiveTiming live = new(
+            new LiveFeedClient(new HttpClient(api) { BaseAddress = new Uri("https://api.example.test/api/statistics/") }, new FixedTokens()),
+            new CoursePointNames(new HttpClient(facilities) { BaseAddress = new Uri("https://api.example.test/api/facilities/") }),
+            new FakeTimeProvider(T0));
+        LiveTrack found = null;
+        live.TrackFound += (_, track) => found = track;
+
+        // Laps at the red line; the 200 m start is hidden.
+        List<LiveTimingUpdate> updates = await RunUntil(live, x => x.Intermediate?.CoursePointId == Green && found is not null,
+            settings: new LiveSettings(true, null, null, Red, new HashSet<Guid> { Start200 }));
+
+        LiveTimingUpdate last = updates.Last();
+        Assert.Equal(17.6, Math.Round(Assert.Single(last.Session.Splits).Split.TotalSeconds, 3));
+        Assert.Equal(8.6, Math.Round(last.Intermediate.SinceLap.TotalSeconds, 3));
+        Assert.Equal([Green, Red, Start200], found.Points.Select(x => x.Id));
+        Assert.Equal(Lap250, found.FacilityId);
     }
 }

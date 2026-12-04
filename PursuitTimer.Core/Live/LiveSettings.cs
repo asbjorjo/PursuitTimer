@@ -7,29 +7,39 @@ using PursuitTimer.Storage;
 
 namespace PursuitTimer.Live;
 
-/// <summary>The line whose passings trigger laps, in words a rider picks from.</summary>
-public enum LiveSplitChoice
+/// <summary>
+/// Live timing settings: on or off, the rider followed (null: the signed-in rider), the timing point
+/// that triggers laps (null: the green line) and the points not shown as intermediates.
+/// </summary>
+public sealed record LiveSettings(bool Enabled, Guid? RiderId, string RiderName, Guid? LapPoint, IReadOnlySet<Guid> HiddenPoints)
 {
-    /// <summary>Laps at the green pursuit line.</summary>
-    GreenLine,
-    /// <summary>Laps at the red pursuit line.</summary>
-    RedLine,
+    public static LiveSettings Default { get; } = new(false, null, null, null, null);
+
+    /// <summary>Points passed that don't show the time since the lap began. Never null.</summary>
+    public IReadOnlySet<Guid> HiddenPoints { get; init; } = HiddenPoints ?? new HashSet<Guid>();
+
+    // Records compare sets by reference; compare their contents instead.
+    public bool Equals(LiveSettings other) =>
+        other is not null && Enabled == other.Enabled && RiderId == other.RiderId && RiderName == other.RiderName
+        && LapPoint == other.LapPoint && HiddenPoints.SetEquals(other.HiddenPoints);
+
+    public override int GetHashCode() => HashCode.Combine(Enabled, RiderId, LapPoint, HiddenPoints.Count);
 }
 
-/// <summary>
-/// Live timing settings: on or off, the rider followed (null: the signed-in rider) and the lap line.
-/// </summary>
-public sealed record LiveSettings(bool Enabled, Guid? RiderId, string RiderName, LiveSplitChoice Splits)
-{
-    public static LiveSettings Default { get; } = new(false, null, null, LiveSplitChoice.GreenLine);
-}
+/// <summary>A timing point on a track, in track order.</summary>
+public sealed record LiveTrackPoint(Guid Id, string Name);
+
+/// <summary>The timing points of the facility last ridden with live timing, read from its layouts.</summary>
+public sealed record LiveTrack(Guid FacilityId, IReadOnlyList<LiveTrackPoint> Points);
 
 public class LiveSettingsStore
 {
     internal const string KeyEnabled = "LiveEnabled";
     internal const string KeyRiderId = "LiveRiderId";
     internal const string KeyRiderName = "LiveRiderName";
-    internal const string KeySplits = "LiveSplits";
+    internal const string KeyLapPoint = "LiveLapPoint";
+    internal const string KeyHiddenPoints = "LiveHiddenPoints";
+    internal const string KeyTrack = "LiveTrack";
 
     private readonly IKeyValueStore _store;
 
@@ -41,13 +51,15 @@ public class LiveSettingsStore
     public LiveSettings Get()
     {
         string rider = _store.Get<string>(KeyRiderId, null);
-        string splits = _store.Get<string>(KeySplits, null);
+        string lap = _store.Get<string>(KeyLapPoint, null);
+        string hidden = _store.Get<string>(KeyHiddenPoints, null) ?? string.Empty;
 
         return new LiveSettings(
             _store.Get(KeyEnabled, false),
             Guid.TryParse(rider, out Guid id) ? id : null,
             Guid.TryParse(rider, out _) ? _store.Get<string>(KeyRiderName, null) : null,
-            Enum.TryParse(splits, out LiveSplitChoice choice) && Enum.IsDefined(choice) ? choice : LiveSplitChoice.GreenLine);
+            Guid.TryParse(lap, out Guid point) ? point : null,
+            hidden.Split(',').Select(x => Guid.TryParse(x, out Guid g) ? g : Guid.Empty).Where(x => x != Guid.Empty).ToHashSet());
     }
 
     public void Save(LiveSettings value)
@@ -55,13 +67,33 @@ public class LiveSettingsStore
         _store.Set(KeyEnabled, value.Enabled);
         _store.Set(KeyRiderId, value.RiderId?.ToString() ?? string.Empty);
         _store.Set(KeyRiderName, value.RiderName ?? string.Empty);
-        _store.Set(KeySplits, value.Splits.ToString());
+        _store.Set(KeyLapPoint, value.LapPoint?.ToString() ?? string.Empty);
+        _store.Set(KeyHiddenPoints, string.Join(',', value.HiddenPoints.Order()));
     }
+
+    /// <summary>The track last ridden, or null before the first live session.</summary>
+    public LiveTrack GetTrack()
+    {
+        string json = _store.Get<string>(KeyTrack, null);
+        if (string.IsNullOrEmpty(json)) return null;
+
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<LiveTrack>(json, LiveEventParser.Json);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
+
+    public void SaveTrack(LiveTrack track) =>
+        _store.Set(KeyTrack, System.Text.Json.JsonSerializer.Serialize(track, LiveEventParser.Json));
 }
 
 /// <summary>
-/// Turns a <see cref="LiveSplitChoice"/> into the timing points that trigger laps, from the names of the
-/// points the rider passed. Tracks name their pursuit lines by colour, in English or Norwegian.
+/// Turns the live settings into the timing points that trigger laps. Tracks name their pursuit
+/// lines by colour, in English or Norwegian; the green line is the default.
 /// </summary>
 public static partial class LiveSplitPoints
 {
@@ -76,25 +108,30 @@ public static partial class LiveSplitPoints
     public static bool IsRed(string name) => name is not null && RedName().IsMatch(name);
 
     /// <summary>
-    /// The split source for a choice. When no point carries the colour the choice needs (names not
-    /// known yet, or the track names its lines otherwise), the first point passed triggers laps.
+    /// The split source for the settings, given the names of the points known on this track. The
+    /// chosen lap point is used unless the track is known and doesn't have it (another track).
+    /// Otherwise the green line is, and when no point is called green, the first point passed.
     /// </summary>
-    public static LiveSplitSource Resolve(LiveSplitChoice choice, IReadOnlyDictionary<Guid, string> pointNames)
+    public static LiveSplitSource Resolve(LiveSettings settings, IReadOnlyDictionary<Guid, string> pointNames)
     {
-        Func<string, bool> matches = choice == LiveSplitChoice.RedLine ? IsRed : IsGreen;
-        HashSet<Guid> points = [.. pointNames.Where(x => matches(x.Value)).Select(x => x.Key)];
+        HashSet<Guid> laps = settings.LapPoint is Guid lap && (pointNames.Count == 0 || pointNames.ContainsKey(lap))
+            ? [lap]
+            : [.. pointNames.Where(x => IsGreen(x.Value)).Select(x => x.Key)];
 
-        return new LiveSplitSource.Points(points);
+        return new LiveSplitSource.Points(laps, settings.HiddenPoints);
     }
 }
 
 /// <summary>
-/// Names of timing points (course points), read once each from VeloTime's public Facilities API,
-/// such as <c>https://api.development.veloti.me/api/facilities/</c>.
+/// Timing points (course points) from VeloTime's public Facilities API, such as
+/// <c>https://api.development.veloti.me/api/facilities/</c>: names, read once each, and the
+/// points of a facility's layouts.
 /// </summary>
 public class CoursePointNames
 {
     private sealed record CoursePoint(Guid Id, string Name);
+    private sealed record Segment(int Order, CoursePoint Start, CoursePoint End);
+    private sealed record Layout(List<Segment> Segments, bool InUse = true);
 
     private readonly HttpClient _http;
     private readonly Dictionary<Guid, string> _names = [];
@@ -133,5 +170,44 @@ public class CoursePointNames
         {
             _lock.Release();
         }
+    }
+
+    /// <summary>
+    /// The timing points of a facility, in track order: layouts in use first, each along its
+    /// segments. Null when they can't be read now.
+    /// </summary>
+    public async Task<LiveTrack> GetTrackAsync(Guid facilityId, CancellationToken cancellationToken)
+    {
+        List<Layout> layouts;
+        try
+        {
+            layouts = await _http.GetFromJsonAsync<List<Layout>>($"facility/{facilityId}/layouts", LiveEventParser.Json, cancellationToken);
+        }
+        catch (Exception e) when (e is HttpRequestException or System.Text.Json.JsonException)
+        {
+            return null;
+        }
+        if (layouts is null) return null;
+
+        List<LiveTrackPoint> points = [];
+        foreach (Segment segment in layouts.OrderBy(x => !x.InUse).SelectMany(x => (x.Segments ?? []).OrderBy(y => y.Order)))
+        {
+            foreach (CoursePoint point in new[] { segment.Start, segment.End })
+            {
+                if (point is not null && points.All(x => x.Id != point.Id)) points.Add(new LiveTrackPoint(point.Id, point.Name ?? string.Empty));
+            }
+        }
+
+        await _lock.WaitAsync(cancellationToken);
+        try
+        {
+            foreach (LiveTrackPoint point in points) _names[point.Id] = point.Name;
+        }
+        finally
+        {
+            _lock.Release();
+        }
+
+        return new LiveTrack(facilityId, points);
     }
 }

@@ -268,6 +268,20 @@ public class LiveSessionTrackerTests
     }
 
     [Fact]
+    public void HiddenPoints_ShowNoIntermediate()
+    {
+        // green 0, red 9, 200 m 12, green 17.5, red 26.6, 200 m 30
+        LiveSessionTracker tracker = Tracking(PursuitSamples(0, 9, 12, 17.5, 26.6, 30));
+        LiveSplitSource hiding200 = new LiveSplitSource.Points(new HashSet<Guid> { Green }, new HashSet<Guid> { Start200 });
+
+        // Past the 200 m start, the red line is still the newest shown.
+        Assert.Equal(Red, tracker.Intermediate(hiding200).CoursePointId);
+        Assert.Equal(9.1, Math.Round(tracker.Intermediate(hiding200).SinceLap.TotalSeconds, 3));
+        Assert.Null(Tracking(PursuitSamples(0, 9, 12, 17.5, 26.6, 30)).Intermediate(
+            new LiveSplitSource.Points(new HashSet<Guid> { Green }, new HashSet<Guid> { Red, Start200 })));
+    }
+
+    [Fact]
     public void FirstPassed_TriggersLapsWhenNoPointIsKnown()
     {
         // Starts at red: red 0, 200 m 3, green 11.5, red 20.6

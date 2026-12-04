@@ -13,7 +13,8 @@ namespace PursuitTimer.Helpers;
 /// live mode can be tried and UI tested without an account or a ride. The file is JSON:
 /// <c>{ "stream": "&lt;Server-Sent Events text&gt;", "points": { "&lt;id&gt;": "Green line" },
 /// "riders": [ { "userId": "…", "profileName": "…", "isPublic": true } ], "latest": "2026-12-01T18:00:00Z" }</c>.
-/// The stream is sent, then held open as a real one is. <c>latest</c>, the newest passing before
+/// The stream is sent, then held open as a real one is. The points, in their order, are also the
+/// facility's one layout. <c>latest</c>, the newest passing before
 /// live timing starts, is optional: without it the rider isn't riding yet when it starts.
 /// </summary>
 internal sealed class LiveReplayHandler : HttpMessageHandler
@@ -53,6 +54,21 @@ internal sealed class LiveReplayHandler : HttpMessageHandler
         if (path.EndsWith("/me/coached-riders", StringComparison.Ordinal))
         {
             return Json(_replay.Riders ?? []);
+        }
+
+        if (path.Contains("/facility/", StringComparison.Ordinal) && path.EndsWith("/layouts", StringComparison.Ordinal))
+        {
+            // One layout through the points in the order the file lists them.
+            List<object> points = [.. (_replay.Points ?? []).Select(x => new { id = x.Key, name = x.Value })];
+            return Json(new[]
+            {
+                new
+                {
+                    inUse = true,
+                    segments = points.Zip(points.Skip(1).Append(points.FirstOrDefault()), (start, end) => new { start, end })
+                        .Select((x, i) => new { order = i, x.start, x.end }).ToList(),
+                },
+            });
         }
 
         int point = path.IndexOf("/coursepoint/", StringComparison.Ordinal);
