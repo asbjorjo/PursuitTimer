@@ -27,6 +27,7 @@ public class LiveTests(AppFixture fixture) : AppTest(fixture)
 
         live.Click();
         ScrollTo("LiveSignInButton");
+        ScrollTo("LiveTrackPicker");
         ScrollTo("LiveLapPicker");
         ScrollTo("LiveNoTrackText");
 

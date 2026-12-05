@@ -29,7 +29,10 @@ public sealed record LiveSettings(bool Enabled, Guid? RiderId, string RiderName,
 /// <summary>A timing point on a track, in track order.</summary>
 public sealed record LiveTrackPoint(Guid Id, string Name);
 
-/// <summary>The timing points of the facility last ridden with live timing, read from its layouts.</summary>
+/// <summary>A facility (velodrome) on VeloTime.</summary>
+public sealed record LiveFacility(Guid Id, string Name);
+
+/// <summary>The timing points of the chosen facility, or the one last ridden with live timing, read from its layouts.</summary>
 public sealed record LiveTrack(Guid FacilityId, IReadOnlyList<LiveTrackPoint> Points);
 
 public class LiveSettingsStore
@@ -169,6 +172,20 @@ public class CoursePointNames
         finally
         {
             _lock.Release();
+        }
+    }
+
+    /// <summary>The facilities on VeloTime, by name. Empty when they can't be read now.</summary>
+    public async Task<IReadOnlyList<LiveFacility>> GetFacilitiesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            List<LiveFacility> facilities = await _http.GetFromJsonAsync<List<LiveFacility>>("facility", LiveEventParser.Json, cancellationToken);
+            return [.. (facilities ?? []).Where(x => x is not null).OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)];
+        }
+        catch (Exception e) when (e is HttpRequestException or System.Text.Json.JsonException)
+        {
+            return [];
         }
     }
 

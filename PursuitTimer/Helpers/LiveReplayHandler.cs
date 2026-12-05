@@ -23,6 +23,9 @@ internal sealed class LiveReplayHandler : HttpMessageHandler
 
     private readonly Replay _replay;
 
+    /// <summary>The one facility listed; every facility has the replay's layout.</summary>
+    private static readonly Guid ReplayFacility = Guid.Parse("fa010000-0000-0000-0000-000000000001");
+
     public LiveReplayHandler(string json)
     {
         _replay = JsonSerializer.Deserialize<Replay>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web))
@@ -54,6 +57,11 @@ internal sealed class LiveReplayHandler : HttpMessageHandler
         if (path.EndsWith("/me/coached-riders", StringComparison.Ordinal))
         {
             return Json(_replay.Riders ?? []);
+        }
+
+        if (path.EndsWith("/facilities/facility", StringComparison.Ordinal))
+        {
+            return Json(new[] { new { id = ReplayFacility, name = "Replay velodrome" } });
         }
 
         if (path.Contains("/facility/", StringComparison.Ordinal) && path.EndsWith("/layouts", StringComparison.Ordinal))

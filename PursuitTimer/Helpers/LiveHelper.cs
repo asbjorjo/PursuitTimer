@@ -30,7 +30,7 @@ public static class LiveHelper
     public const string ReplayFile = "live-replay.json";
 #endif
 
-    private static readonly Lazy<(VeloTimeAccount Account, LiveFeedClient Client, LiveTiming Timing)> _live = new(Create);
+    private static readonly Lazy<(VeloTimeAccount Account, LiveFeedClient Client, LiveTiming Timing, CoursePointNames Points)> _live = new(Create);
 
     internal static LiveSettingsStore SettingsStore { get; } = new(PreferencesStore.Default);
 
@@ -40,14 +40,19 @@ public static class LiveHelper
 
     public static LiveTiming Timing => _live.Value.Timing;
 
+    /// <summary>Facilities and their timing points, from VeloTime's public Facilities API.</summary>
+    public static CoursePointNames Points => _live.Value.Points;
+
     public static LiveSettings GetSettings() => SettingsStore.Get();
 
     public static void SaveSettings(LiveSettings value) => SettingsStore.Save(value);
 
-    /// <summary>The timing points of the track last ridden with live timing, or null.</summary>
+    /// <summary>The timing points of the chosen track, or the one last ridden with live timing, or null.</summary>
     public static LiveTrack GetTrack() => SettingsStore.GetTrack();
 
-    private static (VeloTimeAccount, LiveFeedClient, LiveTiming) Create()
+    public static void SaveTrack(LiveTrack track) => SettingsStore.SaveTrack(track);
+
+    private static (VeloTimeAccount, LiveFeedClient, LiveTiming, CoursePointNames) Create()
     {
         HttpMessageHandler handler = new SocketsHttpHandler();
         ITokenStore tokens = new SecureTokenStore();
@@ -68,9 +73,10 @@ public static class LiveHelper
 
         VeloTimeAccount account = new(new VeloTimeSignIn(new VeloTimeSignInOptions(Issuer, ClientId, RedirectUri), http), tokens);
         LiveFeedClient client = new(statistics, account);
-        LiveTiming timing = new(client, new CoursePointNames(facilities));
+        CoursePointNames points = new(facilities);
+        LiveTiming timing = new(client, points);
         timing.TrackFound += (_, track) => SettingsStore.SaveTrack(track);
-        return (account, client, timing);
+        return (account, client, timing, points);
     }
 
     /// <summary>
