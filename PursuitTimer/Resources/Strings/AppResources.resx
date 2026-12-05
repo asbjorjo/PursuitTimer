@@ -273,4 +273,178 @@
   <data name="Done" xml:space="preserve">
     <value>Ferdig</value>
   </data>
+  <data name="SectionLive" xml:space="preserve">
+    <value>Live-tidtaking</value>
+  </data>
+  <data name="LiveTiming" xml:space="preserve">
+    <value>Live fra VeloTime</value>
+  </data>
+  <data name="LiveSignInPrompt" xml:space="preserve">
+    <value>VeloTime-konto</value>
+  </data>
+  <data name="LiveSignIn" xml:space="preserve">
+    <value>Logg inn</value>
+  </data>
+  <data name="LiveSignOut" xml:space="preserve">
+    <value>Logg ut</value>
+  </data>
+  <data name="LiveSignedInAs" xml:space="preserve">
+    <value>Logget inn som {0}</value>
+  </data>
+  <data name="LiveSignInFailed" xml:space="preserve">
+    <value>Innloggingen på VeloTime mislyktes. Prøv igjen.</value>
+  </data>
+  <data name="LiveRider" xml:space="preserve">
+    <value>Rytter</value>
+  </data>
+  <data name="LiveRiderMe" xml:space="preserve">
+    <value>Meg</value>
+  </data>
+  <data name="LiveHint" xml:space="preserve">
+    <value>Mellomtidene kommer fra banens tidtakingssløyfer i stedet for trykk. Trenere kan følge ryttere som har invitert dem på VeloTime.</value>
+  </data>
+  <data name="LiveWaiting" xml:space="preserve">
+    <value>Klar</value>
+  </data>
+  <data name="LiveConnecting" xml:space="preserve">
+    <value>Live · kobler til</value>
+  </data>
+  <data name="LiveConnected" xml:space="preserve">
+    <value>Live</value>
+  </data>
+  <data name="LiveReconnecting" xml:space="preserve">
+    <value>Live · kobler til igjen</value>
+  </data>
+  <data name="LiveSignInNeeded" xml:space="preserve">
+    <value>Logg inn på VeloTime under Sett Mål</value>
+  </data>
+  <data name="LiveNotAllowed" xml:space="preserve">
+    <value>Ingen tilgang til denne rytteren</value>
+  </data>
+  <data name="LiveStopped" xml:space="preserve">
+    <value>Live · pause</value>
+  </data>
+  <data name="LiveLapPoint" xml:space="preserve">
+    <value>Rundepunkt</value>
+  </data>
+  <data name="LiveIntermediates" xml:space="preserve">
+    <value>Mellomtider</value>
+  </data>
+  <data name="LiveNoTrack" xml:space="preserve">
+    <value>Velg banen for å velge rundepunkt og mellomtider.</value>
+  </data>
+  <data name="LiveTrack" xml:space="preserve">
+    <value>Bane</value>
+  </data>
+  <data name="LiveTracksLoading" xml:space="preserve">
+    <value>Henter baner fra VeloTime …</value>
+  </data>
+  <data name="LiveTracksNone" xml:space="preserve">
+    <value>VeloTime har ingen baner.</value>
+  </data>
+  <data name="LiveTracksFound" xml:space="preserve">
+    <value>{0} baner fra VeloTime.</value>
+  </data>
+  <data name="LiveTracksFailed" xml:space="preserve">
+    <value>Fikk ikke hentet banene fra VeloTime: {0}. Åpne Bane for å prøve igjen.</value>
+  </data>
+  <data name="LiveTrackFailed" xml:space="preserve">
+    <value>Fikk ikke hentet banens tidspunkter: {0}. Velg banen igjen for å prøve på nytt.</value>
+  </data>
+  <data name="LiveTrackNoPoints" xml:space="preserve">
+    <value>Banen har ingen tidspunkter i VeloTime.</value>
+  </data>
+  <data name="LiveTrackPoints" xml:space="preserve">
+    <value>{0} tidspunkter på banen.</value>
+  </data>
+  <data name="PaywallHeading" xml:space="preserve">
+    <value>Live-tidtaking fra VeloTime</value>
+  </data>
+  <data name="PaywallCoachHeading" xml:space="preserve">
+    <value>Live-tidtaking for trenere</value>
+  </data>
+  <data name="PaywallPitch" xml:space="preserve">
+    <value>Mellomtidene dine kommer på tidsskjermen når du passerer banens tidtakingssløyfer, med målfarger, oppsummering og historikk. Ingen trykking.</value>
+  </data>
+  <data name="PaywallCoachPitch" xml:space="preserve">
+    <value>Følg rytterne som har invitert deg som trener på VeloTime live, i tillegg til deg selv.</value>
+  </data>
+  <data name="PaywallUnavailable" xml:space="preserve">
+    <value>Abonnement kan ikke kjøpes i denne versjonen av appen ennå.</value>
+  </data>
+  <data name="PaywallNoPackages" xml:space="preserve">
+    <value>Butikken kunne ikke vise abonnementene. Sjekk tilkoblingen og prøv igjen.</value>
+  </data>
+  <data name="PaywallPurchaseFailed" xml:space="preserve">
+    <value>Kjøpet gikk ikke gjennom. Prøv igjen, eller gjenopprett kjøp.</value>
+  </data>
+  <data name="PaywallNothingToRestore" xml:space="preserve">
+    <value>Fant ikke noe abonnement å gjenopprette for denne butikkontoen.</value>
+  </data>
+  <data name="PaywallPackageName" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="PaywallRider" xml:space="preserve">
+    <value>Rytter</value>
+  </data>
+  <data name="PaywallCoach" xml:space="preserve">
+    <value>Trener</value>
+  </data>
+  <data name="PaywallMonthly" xml:space="preserve">
+    <value>månedlig</value>
+  </data>
+  <data name="PaywallYearly" xml:space="preserve">
+    <value>årlig</value>
+  </data>
+  <data name="PaywallPerMonth" xml:space="preserve">
+    <value>{0} per måned</value>
+  </data>
+  <data name="PaywallPerYear" xml:space="preserve">
+    <value>{0} per år</value>
+  </data>
+  <data name="PaywallTrial" xml:space="preserve">
+    <value>{0} dager gratis, fornyes deretter til du sier opp</value>
+  </data>
+  <data name="PaywallRenews" xml:space="preserve">
+    <value>Fornyes til du sier opp</value>
+  </data>
+  <data name="PaywallSubscribe" xml:space="preserve">
+    <value>Abonner</value>
+  </data>
+  <data name="PaywallRestore" xml:space="preserve">
+    <value>Gjenopprett kjøp</value>
+  </data>
+  <data name="PaywallNotNow" xml:space="preserve">
+    <value>Ikke nå</value>
+  </data>
+  <data name="PaywallTerms" xml:space="preserve">
+    <value>Vilkår for bruk</value>
+  </data>
+  <data name="PaywallPrivacy" xml:space="preserve">
+    <value>Personvern</value>
+  </data>
+  <data name="PaywallFinePrint" xml:space="preserve">
+    <value>Betalingen belastes butikkontoen din. Abonnementet fornyes automatisk med mindre det sies opp minst 24 timer før perioden er over. Administrer eller si opp i butikkens kontoinnstillinger.</value>
+  </data>
+  <data name="LiveSubscriptionNeeded" xml:space="preserve">
+    <value>Abonnement trengs</value>
+  </data>
+  <data name="LiveSubscriptionEnded" xml:space="preserve">
+    <value>Live-tidtaking står på pause: den trenger et abonnement.</value>
+  </data>
+  <data name="Subscription" xml:space="preserve">
+    <value>Abonnement</value>
+  </data>
+  <data name="SubscriptionNone" xml:space="preserve">
+    <value>Ingen</value>
+  </data>
+  <data name="SubscriptionUnavailable" xml:space="preserve">
+    <value>Ikke i denne versjonen</value>
+  </data>
+  <data name="SubscriptionChoose" xml:space="preserve">
+    <value>Velg abonnement</value>
+  </data>
+  <data name="SubscriptionManage" xml:space="preserve">
+    <value>Administrer abonnement</value>
+  </data>
 </root>

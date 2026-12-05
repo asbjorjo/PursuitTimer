@@ -273,4 +273,178 @@
   <data name="Done" xml:space="preserve">
     <value>Done</value>
   </data>
+  <data name="SectionLive" xml:space="preserve">
+    <value>Live timing</value>
+  </data>
+  <data name="LiveTiming" xml:space="preserve">
+    <value>Live from VeloTime</value>
+  </data>
+  <data name="LiveSignInPrompt" xml:space="preserve">
+    <value>VeloTime account</value>
+  </data>
+  <data name="LiveSignIn" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="LiveSignOut" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="LiveSignedInAs" xml:space="preserve">
+    <value>Signed in as {0}</value>
+  </data>
+  <data name="LiveSignInFailed" xml:space="preserve">
+    <value>Signing in to VeloTime failed. Try again.</value>
+  </data>
+  <data name="LiveRider" xml:space="preserve">
+    <value>Rider</value>
+  </data>
+  <data name="LiveRiderMe" xml:space="preserve">
+    <value>Me</value>
+  </data>
+  <data name="LiveHint" xml:space="preserve">
+    <value>Splits come from the track's timing loops instead of taps. Coaches can follow riders who invited them on VeloTime.</value>
+  </data>
+  <data name="LiveWaiting" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+  <data name="LiveConnecting" xml:space="preserve">
+    <value>Live · connecting</value>
+  </data>
+  <data name="LiveConnected" xml:space="preserve">
+    <value>Live</value>
+  </data>
+  <data name="LiveReconnecting" xml:space="preserve">
+    <value>Live · reconnecting</value>
+  </data>
+  <data name="LiveSignInNeeded" xml:space="preserve">
+    <value>Sign in to VeloTime in Settings</value>
+  </data>
+  <data name="LiveNotAllowed" xml:space="preserve">
+    <value>No access to this rider</value>
+  </data>
+  <data name="LiveStopped" xml:space="preserve">
+    <value>Live · paused</value>
+  </data>
+  <data name="LiveLapPoint" xml:space="preserve">
+    <value>Lap point</value>
+  </data>
+  <data name="LiveIntermediates" xml:space="preserve">
+    <value>Intermediates</value>
+  </data>
+  <data name="LiveNoTrack" xml:space="preserve">
+    <value>Choose the track to pick the lap point and intermediates.</value>
+  </data>
+  <data name="LiveTrack" xml:space="preserve">
+    <value>Track</value>
+  </data>
+  <data name="LiveTracksLoading" xml:space="preserve">
+    <value>Getting tracks from VeloTime…</value>
+  </data>
+  <data name="LiveTracksNone" xml:space="preserve">
+    <value>VeloTime has no tracks.</value>
+  </data>
+  <data name="LiveTracksFound" xml:space="preserve">
+    <value>{0} tracks from VeloTime.</value>
+  </data>
+  <data name="LiveTracksFailed" xml:space="preserve">
+    <value>Couldn't get the tracks from VeloTime: {0}. Open Track to try again.</value>
+  </data>
+  <data name="LiveTrackFailed" xml:space="preserve">
+    <value>Couldn't get the track's timing points: {0}. Choose the track again to retry.</value>
+  </data>
+  <data name="LiveTrackNoPoints" xml:space="preserve">
+    <value>The track has no timing points on VeloTime.</value>
+  </data>
+  <data name="LiveTrackPoints" xml:space="preserve">
+    <value>{0} timing points on the track.</value>
+  </data>
+  <data name="PaywallHeading" xml:space="preserve">
+    <value>Live timing from VeloTime</value>
+  </data>
+  <data name="PaywallCoachHeading" xml:space="preserve">
+    <value>Live timing for coaches</value>
+  </data>
+  <data name="PaywallPitch" xml:space="preserve">
+    <value>Your splits appear on the timing screen as you pass the track's timing loops, with your target colours, Summary and History. No tapping.</value>
+  </data>
+  <data name="PaywallCoachPitch" xml:space="preserve">
+    <value>Follow the riders who invited you as their coach on VeloTime live, as well as yourself.</value>
+  </data>
+  <data name="PaywallUnavailable" xml:space="preserve">
+    <value>Subscriptions can't be bought in this version of the app yet.</value>
+  </data>
+  <data name="PaywallNoPackages" xml:space="preserve">
+    <value>The store couldn't list the subscriptions. Check your connection and try again.</value>
+  </data>
+  <data name="PaywallPurchaseFailed" xml:space="preserve">
+    <value>The purchase didn't go through. Try again, or restore purchases.</value>
+  </data>
+  <data name="PaywallNothingToRestore" xml:space="preserve">
+    <value>No subscription to restore for this store account.</value>
+  </data>
+  <data name="PaywallPackageName" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="PaywallRider" xml:space="preserve">
+    <value>Rider</value>
+  </data>
+  <data name="PaywallCoach" xml:space="preserve">
+    <value>Coach</value>
+  </data>
+  <data name="PaywallMonthly" xml:space="preserve">
+    <value>monthly</value>
+  </data>
+  <data name="PaywallYearly" xml:space="preserve">
+    <value>yearly</value>
+  </data>
+  <data name="PaywallPerMonth" xml:space="preserve">
+    <value>{0} per month</value>
+  </data>
+  <data name="PaywallPerYear" xml:space="preserve">
+    <value>{0} per year</value>
+  </data>
+  <data name="PaywallTrial" xml:space="preserve">
+    <value>{0} days free, then renews until cancelled</value>
+  </data>
+  <data name="PaywallRenews" xml:space="preserve">
+    <value>Renews until cancelled</value>
+  </data>
+  <data name="PaywallSubscribe" xml:space="preserve">
+    <value>Subscribe</value>
+  </data>
+  <data name="PaywallRestore" xml:space="preserve">
+    <value>Restore purchases</value>
+  </data>
+  <data name="PaywallNotNow" xml:space="preserve">
+    <value>Not now</value>
+  </data>
+  <data name="PaywallTerms" xml:space="preserve">
+    <value>Terms of use</value>
+  </data>
+  <data name="PaywallPrivacy" xml:space="preserve">
+    <value>Privacy policy</value>
+  </data>
+  <data name="PaywallFinePrint" xml:space="preserve">
+    <value>Payment is charged to your store account. The subscription renews automatically unless cancelled at least 24 hours before the period ends. Manage or cancel it in the store's account settings.</value>
+  </data>
+  <data name="LiveSubscriptionNeeded" xml:space="preserve">
+    <value>Subscription needed</value>
+  </data>
+  <data name="LiveSubscriptionEnded" xml:space="preserve">
+    <value>Live timing is paused: it needs a subscription.</value>
+  </data>
+  <data name="Subscription" xml:space="preserve">
+    <value>Subscription</value>
+  </data>
+  <data name="SubscriptionNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="SubscriptionUnavailable" xml:space="preserve">
+    <value>Not in this version</value>
+  </data>
+  <data name="SubscriptionChoose" xml:space="preserve">
+    <value>Choose subscription</value>
+  </data>
+  <data name="SubscriptionManage" xml:space="preserve">
+    <value>Manage subscription</value>
+  </data>
 </root>
