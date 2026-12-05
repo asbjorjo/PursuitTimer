@@ -327,19 +327,19 @@
   <data name="LiveLapPoint" xml:space="preserve">
     <value>Rundepunkt</value>
   </data>
-  <data name="LiveLapGreenLine" xml:space="preserve">
-    <value>Grønn linje</value>
-  </data>
   <data name="LiveIntermediates" xml:space="preserve">
     <value>Mellomtider</value>
   </data>
   <data name="LiveNoTrack" xml:space="preserve">
-    <value>Velg banen for å velge rundepunkt og mellomtider. Første økt med live tidtaking finner den også. Til da gir grønn linje runder, og alle andre punkter viser mellomtider.</value>
+    <value>Velg banen for å velge rundepunkt og mellomtider.</value>
   </data>
   <data name="LiveTrack" xml:space="preserve">
     <value>Bane</value>
   </data>
   <data name="LiveTrackFailed" xml:space="preserve">
     <value>Fikk ikke hentet banens tidspunkter. Prøv igjen.</value>
+  </data>
+  <data name="LiveTracksFailed" xml:space="preserve">
+    <value>Fikk ikke hentet banene fra VeloTime. Åpne Bane for å prøve igjen.</value>
   </data>
 </root>

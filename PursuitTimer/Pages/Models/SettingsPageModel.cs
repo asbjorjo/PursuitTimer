@@ -181,6 +181,7 @@ public partial class SettingsPageModel : ObservableObject
     private LiveTrack _liveTrack;
     private readonly Dictionary<Guid, bool> _shownPoints = [];
     private bool _loadingFacilities;
+    private bool _showingFacility;
 
     /// <summary>VeloTime's facilities, so the track can be chosen before riding.</summary>
     public ObservableCollection<LiveFacilityOption> LiveFacilities { get; } = [];
@@ -190,16 +191,36 @@ public partial class SettingsPageModel : ObservableObject
 
     private void LoadLiveTrack(LiveSettings settings) => ShowTrack(LiveHelper.GetTrack(), settings);
 
-    /// <summary>Lists VeloTime's facilities, with the current track's facility chosen.</summary>
-    private async Task LoadLiveFacilitiesAsync()
+    private DateTimeOffset _facilitiesLoadedAt = DateTimeOffset.MinValue;
+
+    /// <summary>
+    /// Lists VeloTime's facilities, with the current track's facility chosen. Refreshed when Settings
+    /// opens, at most once a minute; while the list is empty (offline), tried again when live timing
+    /// is turned on, after signing in and when the track list is opened.
+    /// </summary>
+    internal async Task LoadLiveFacilitiesAsync(bool refresh = false)
     {
-        IReadOnlyList<LiveFacility> facilities = await LiveHelper.Points.GetFacilitiesAsync(default);
+        if (_loadingFacilities) return;
+        bool due = refresh && DateTimeOffset.UtcNow - _facilitiesLoadedAt >= TimeSpan.FromMinutes(1);
+        if (LiveFacilities.Count > 0 && !due) return;
+
         _loadingFacilities = true;
         try
         {
+            IReadOnlyList<LiveFacility> facilities = await LiveHelper.Points.GetFacilitiesAsync(default);
+            if (facilities is null || facilities.Count == 0)
+            {
+                if (LiveEnabled && LiveFacilities.Count == 0) LiveMessage = AppResources.LiveTracksFailed;
+                return;
+            }
+
+            _facilitiesLoadedAt = DateTimeOffset.UtcNow;
+            if (LiveMessage == AppResources.LiveTracksFailed) LiveMessage = string.Empty;
+            _showingFacility = true;
             LiveFacilities.Clear();
             foreach (LiveFacility facility in facilities) LiveFacilities.Add(new LiveFacilityOption(facility.Id, facility.Name));
             SelectedLiveFacility = LiveFacilities.FirstOrDefault(x => x.Id == _liveTrack?.FacilityId);
+            _showingFacility = false;
         }
         finally
         {
@@ -207,9 +228,14 @@ public partial class SettingsPageModel : ObservableObject
         }
     }
 
+    partial void OnLiveEnabledChanged(bool value)
+    {
+        if (value) _ = LoadLiveFacilitiesAsync();
+    }
+
     partial void OnSelectedLiveFacilityChanged(LiveFacilityOption value)
     {
-        if (_loadingFacilities || value is null || value.Id == _liveTrack?.FacilityId) return;
+        if (_showingFacility || value is null || value.Id == _liveTrack?.FacilityId) return;
         _ = ChooseFacilityAsync(value);
     }
 
@@ -235,14 +261,16 @@ public partial class SettingsPageModel : ObservableObject
         LiveIntermediates.Clear();
 
         LiveLapPoints.Clear();
-        LiveLapPoints.Add(new LiveLapOption(null, AppResources.LiveLapGreenLine));
         foreach (LiveTrackPoint point in _liveTrack?.Points ?? [])
         {
             LiveLapPoints.Add(new LiveLapOption(point.Id, point.Name));
             if (!_shownPoints.ContainsKey(point.Id)) _shownPoints[point.Id] = !settings.HiddenPoints.Contains(point.Id);
         }
 
-        SelectedLiveLap = LiveLapPoints.FirstOrDefault(x => x.Id == settings.LapPoint) ?? LiveLapPoints[0];
+        // Empty until a track is chosen; then the saved point, or the green line, or the first point.
+        SelectedLiveLap = LiveLapPoints.FirstOrDefault(x => x.Id == settings.LapPoint)
+            ?? LiveLapPoints.FirstOrDefault(x => LiveSplitPoints.IsGreen(x.Label))
+            ?? LiveLapPoints.FirstOrDefault();
         ShowIntermediates();
     }
 
@@ -258,7 +286,6 @@ public partial class SettingsPageModel : ObservableObject
         foreach (LiveTrackPoint point in _liveTrack?.Points ?? [])
         {
             if (point.Id == lap) continue;
-            if (lap is null && LiveSplitPoints.IsGreen(point.Name)) continue;
             LiveIntermediates.Add(new LiveIntermediateOption(point.Id, point.Name, _shownPoints.GetValueOrDefault(point.Id, true)));
         }
     }
@@ -285,6 +312,7 @@ public partial class SettingsPageModel : ObservableObject
             LiveMessage = AppResources.LiveSignInFailed;
         }
         await LoadLiveAccountAsync(_liveSettings);
+        await LoadLiveFacilitiesAsync();
     }
 
     [RelayCommand]
@@ -367,7 +395,13 @@ public partial class SettingsPageModel : ObservableObject
         _shownPoints.Clear();
         LiveIntermediates.Clear();
         LoadLiveTrack(_liveSettings);
-        _ = LoadLiveFacilitiesAsync();
+        if (LiveFacilities.Count > 0)
+        {
+            _showingFacility = true;
+            SelectedLiveFacility = LiveFacilities.FirstOrDefault(x => x.Id == _liveTrack?.FacilityId);
+            _showingFacility = false;
+        }
+        _ = LoadLiveFacilitiesAsync(refresh: true);
         SelectedLiveRider = null;
         _ = LoadLiveAccountAsync(_liveSettings);
     }

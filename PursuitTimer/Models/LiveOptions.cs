@@ -8,7 +8,7 @@ public record LiveRiderOption(Guid? Id, string Name)
     public override string ToString() => Name;
 }
 
-/// <summary>A timing point that can trigger laps; no id is the green line, found by its name.</summary>
+/// <summary>A timing point of the track that can trigger laps.</summary>
 public record LiveLapOption(Guid? Id, string Label)
 {
     public override string ToString() => Label;

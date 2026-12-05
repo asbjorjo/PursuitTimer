@@ -327,19 +327,19 @@
   <data name="LiveLapPoint" xml:space="preserve">
     <value>Lap point</value>
   </data>
-  <data name="LiveLapGreenLine" xml:space="preserve">
-    <value>Green line</value>
-  </data>
   <data name="LiveIntermediates" xml:space="preserve">
     <value>Intermediates</value>
   </data>
   <data name="LiveNoTrack" xml:space="preserve">
-    <value>Choose the track to pick the lap point and intermediates. Your first session with live timing finds it too. Until then the green line gives laps, and every other point shows intermediates.</value>
+    <value>Choose the track to pick the lap point and intermediates.</value>
   </data>
   <data name="LiveTrack" xml:space="preserve">
     <value>Track</value>
   </data>
   <data name="LiveTrackFailed" xml:space="preserve">
     <value>Couldn't read the track's timing points. Try again.</value>
+  </data>
+  <data name="LiveTracksFailed" xml:space="preserve">
+    <value>Couldn't get the tracks from VeloTime. Open Track to try again.</value>
   </data>
 </root>

@@ -690,15 +690,6 @@ namespace PursuitTimer.Resources.Strings {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Grønn linje.
-        /// </summary>
-        public static string LiveLapGreenLine {
-            get {
-                return ResourceManager.GetString("LiveLapGreenLine", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Mellomtider.
         /// </summary>
         public static string LiveIntermediates {
@@ -731,6 +722,15 @@ namespace PursuitTimer.Resources.Strings {
         public static string LiveTrackFailed {
             get {
                 return ResourceManager.GetString("LiveTrackFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fikk ikke hentet banene fra VeloTime. Åpne Bane for å prøve igjen.
+        /// </summary>
+        public static string LiveTracksFailed {
+            get {
+                return ResourceManager.GetString("LiveTracksFailed", resourceCulture);
             }
         }
         
