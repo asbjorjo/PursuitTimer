@@ -67,6 +67,55 @@ public interface ILiveStore : IEntitlements
 
     /// <summary>Restores purchases made with the same store account. Returns true when live timing is unlocked after it.</summary>
     Task<bool> RestoreAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Ties purchases to the signed-in VeloTime rider, so they follow the rider to other devices;
+    /// null after signing out.
+    /// </summary>
+    Task SetUserAsync(Guid? riderId, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// How RevenueCat is set up for PursuitTimer: the entitlement ids, and the default offering's
+/// package ids, which say the tier (rider_ or coach_) and the period (_monthly or _yearly).
+/// </summary>
+public static class LiveStoreSetup
+{
+    public const string RiderEntitlement = "live_timing";
+    public const string CoachEntitlement = "live_coach";
+
+    /// <summary>The tier a package unlocks, from its id; None for a package this app doesn't sell.</summary>
+    public static LiveTier TierOf(string packageId) =>
+        packageId?.StartsWith("coach", StringComparison.OrdinalIgnoreCase) == true ? LiveTier.Coach
+        : packageId?.StartsWith("rider", StringComparison.OrdinalIgnoreCase) == true ? LiveTier.Rider
+        : LiveTier.None;
+
+    /// <summary>Yearly for a package id or store period that says year or annual, otherwise monthly.</summary>
+    public static LivePeriod PeriodOf(string packageId, string storePeriodUnit = null) =>
+        Says(packageId, "year") || Says(packageId, "annual") || Says(storePeriodUnit, "year")
+            ? LivePeriod.Yearly
+            : LivePeriod.Monthly;
+
+    /// <summary>Days in a store period such as 2 weeks or 1 month; 0 when the unit is unknown.</summary>
+    public static int Days(int value, string unit) => value * (unit?.ToLowerInvariant() switch
+    {
+        "day" => 1,
+        "week" => 7,
+        "month" => 30,
+        "year" => 365,
+        _ => 0,
+    });
+
+    /// <summary>The tier the active entitlements give.</summary>
+    public static LiveTier TierFrom(IEnumerable<string> activeEntitlements)
+    {
+        HashSet<string> active = [.. activeEntitlements ?? []];
+        return active.Contains(CoachEntitlement) ? LiveTier.Coach
+            : active.Contains(RiderEntitlement) ? LiveTier.Rider
+            : LiveTier.None;
+    }
+
+    private static bool Says(string text, string word) => text?.Contains(word, StringComparison.OrdinalIgnoreCase) == true;
 }
 
 /// <summary>Which subscription each use of live timing needs.</summary>
@@ -120,6 +169,8 @@ public sealed class NoLiveStore : ILiveStore
         Task.FromResult(LivePurchaseResult.Failed);
 
     public Task<bool> RestoreAsync(CancellationToken cancellationToken) => Task.FromResult(false);
+
+    public Task SetUserAsync(Guid? riderId, CancellationToken cancellationToken) => Task.CompletedTask;
 }
 
 /// <summary>
@@ -195,5 +246,14 @@ public sealed class FakeLiveStore : ILiveStore
     {
         if (Restorable > Tier) Tier = Restorable;
         return Task.FromResult(HasLiveTiming);
+    }
+
+    /// <summary>The rider purchases belong to, as the app last set it.</summary>
+    public Guid? User { get; private set; }
+
+    public Task SetUserAsync(Guid? riderId, CancellationToken cancellationToken)
+    {
+        User = riderId;
+        return Task.CompletedTask;
     }
 }

@@ -59,6 +59,8 @@ public partial class TimingPageModel : ObservableRecipient, IRecipient<TimingTar
         _settings = SettingsHelper.GetTimingSettings();
         _live = LiveHelper.GetSettings();
         IsLive = _live.Enabled;
+        // The store's entitlements arrive a moment after start; live timing starts once they do.
+        if (IsLive) _ = LiveHelper.Store.RefreshAsync(default);
         SessionHistoryHelper.Prune(SettingsHelper.GetHistoryCutoff());
 
         UpdateState();

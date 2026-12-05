@@ -18,6 +18,10 @@ inputs:
     required: true
   appstore-private-key:
     required: true
+  revenuecat-key:
+    description: RevenueCat's public App Store SDK key; without it live timing can't be bought
+    required: false
+    default: ''
 
 outputs:
   ipa:
@@ -63,6 +67,9 @@ runs:
 
     - name: Publish signed IPA
       shell: bash
+      env:
+        REVENUECAT_KEY: ${{ inputs.revenuecat-key }}
       run: >
         dotnet publish PursuitTimer -c Release -f net11.0-ios -r ios-arm64
         "-p:ApplicationVersion=${{ inputs.build-number }}"
+        "-p:RevenueCatKey=$REVENUECAT_KEY"

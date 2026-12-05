@@ -93,5 +93,15 @@
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.0" />
 		<PackageReference Include="Microsoft.Maui.Controls" Version="11.0.10" />
+		<PackageReference Include="Plugin.RevenueCat" Version="0.4.52" />
+	</ItemGroup>
+
+	<!-- RevenueCat's public SDK key for the store this build is for, such as -p:RevenueCatKey=goog_...
+	     Without it the build sells no subscriptions and live timing stays locked. -->
+	<ItemGroup Condition="'$(RevenueCatKey)' != ''">
+		<AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+			<_Parameter1>RevenueCatKey</_Parameter1>
+			<_Parameter2>$(RevenueCatKey)</_Parameter2>
+		</AssemblyAttribute>
 	</ItemGroup>
 </Project>
