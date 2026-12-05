@@ -76,9 +76,22 @@ public static class LiveHelper
             }
         }
 #endif
-        // RevenueCat comes with the store keys; until then nothing can be bought.
-        return new NoLiveStore();
+        // A build without RevenueCat's key for its store sells nothing.
+        Plugin.RevenueCat.IRevenueCatManager revenueCat = string.IsNullOrEmpty(RevenueCatKey)
+            ? null
+            : IPlatformApplication.Current?.Services.GetService(typeof(Plugin.RevenueCat.IRevenueCatManager)) as Plugin.RevenueCat.IRevenueCatManager;
+        return revenueCat is null ? new NoLiveStore() : new RevenueCatLiveStore(revenueCat);
     }
+
+    /// <summary>
+    /// RevenueCat's public SDK key for this build's store, from the RevenueCatKey build property
+    /// (the REVENUECAT_GOOGLE_KEY or REVENUECAT_APPLE_KEY variable in the alpha workflow), or empty.
+    /// A Debug build can take RevenueCat's Test Store key.
+    /// </summary>
+    public static string RevenueCatKey { get; } = typeof(LiveHelper).Assembly
+        .GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
+        .OfType<System.Reflection.AssemblyMetadataAttribute>()
+        .FirstOrDefault(x => x.Key == "RevenueCatKey")?.Value?.Trim() ?? string.Empty;
 
     internal static LiveSettingsStore SettingsStore { get; } = new(PreferencesStore.Default);
 
@@ -124,6 +137,14 @@ public static class LiveHelper
         CoursePointNames points = new(facilities, account);
         LiveTiming timing = new(client, points, entitlements: Store);
         timing.TrackFound += (_, track) => SettingsStore.SaveTrack(track);
+
+        // Purchases belong to the VeloTime rider, so they follow them to their other devices.
+        account.SignedInChanged += (_, _) => _ = Store.SetUserAsync(account.Tokens?.RiderId, default);
+        _ = Task.Run(async () =>
+        {
+            await account.LoadAsync();
+            await Store.SetUserAsync(account.Tokens?.RiderId, default);
+        });
         return (account, client, timing, points);
     }
 

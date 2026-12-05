@@ -8,6 +8,10 @@ inputs:
   keystore-password:
     description: Password for PursuitTimer/pursuittimer.keystore and its key
     required: true
+  revenuecat-key:
+    description: RevenueCat's public Google Play SDK key; without it live timing can't be bought
+    required: false
+    default: ''
 
 outputs:
   aab:
@@ -36,7 +40,9 @@ runs:
       shell: bash
       env:
         KEYSTORE_PASS: ${{ inputs.keystore-password }}
+        REVENUECAT_KEY: ${{ inputs.revenuecat-key }}
       run: >
         dotnet publish PursuitTimer -c Release -f net11.0-android --no-restore
         "-p:AndroidSigningKeyPass=$KEYSTORE_PASS"
         "-p:AndroidSigningStorePass=$KEYSTORE_PASS"
+        "-p:RevenueCatKey=$REVENUECAT_KEY"

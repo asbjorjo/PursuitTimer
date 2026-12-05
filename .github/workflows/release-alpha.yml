@@ -121,6 +121,7 @@ jobs:
         uses: ./.github/actions/build-android
         with:
           keystore-password: ${{ secrets.PLAYSTORE_PASS }}
+          revenuecat-key: ${{ vars.REVENUECAT_GOOGLE_KEY }}
 
       - name: Keep the AAB
         uses: actions/upload-artifact@v4
@@ -195,6 +196,7 @@ jobs:
           appstore-issuer-id: ${{ secrets.APPSTORE_ISSUER_ID }}
           appstore-key-id: ${{ secrets.APPSTORE_KEY_ID }}
           appstore-private-key: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+          revenuecat-key: ${{ vars.REVENUECAT_APPLE_KEY }}
 
       - name: Keep the IPA
         uses: actions/upload-artifact@v4

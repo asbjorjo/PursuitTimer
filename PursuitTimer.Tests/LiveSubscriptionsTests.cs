@@ -156,6 +156,46 @@ public class FakeLiveStoreTests
     }
 }
 
+public class LiveStoreSetupTests
+{
+    [Theory]
+    [InlineData("rider_monthly", LiveTier.Rider, LivePeriod.Monthly)]
+    [InlineData("rider_yearly", LiveTier.Rider, LivePeriod.Yearly)]
+    [InlineData("coach_monthly", LiveTier.Coach, LivePeriod.Monthly)]
+    [InlineData("Coach_Annual", LiveTier.Coach, LivePeriod.Yearly)]
+    [InlineData("$rc_monthly", LiveTier.None, LivePeriod.Monthly)]
+    public void PackageIds_SayTierAndPeriod(string id, LiveTier tier, LivePeriod period)
+    {
+        Assert.Equal(tier, LiveStoreSetup.TierOf(id));
+        Assert.Equal(period, LiveStoreSetup.PeriodOf(id));
+    }
+
+    [Fact]
+    public void Period_FromTheStoreWhenTheIdDoesNotSay()
+    {
+        Assert.Equal(LivePeriod.Yearly, LiveStoreSetup.PeriodOf("coach", "YEAR"));
+        Assert.Equal(LivePeriod.Monthly, LiveStoreSetup.PeriodOf("coach", "MONTH"));
+    }
+
+    [Theory]
+    [InlineData(14, "DAY", 14)]
+    [InlineData(2, "Week", 14)]
+    [InlineData(1, "MONTH", 30)]
+    [InlineData(1, "Unknown", 0)]
+    [InlineData(3, null, 0)]
+    public void TrialDays(int value, string unit, int days) => Assert.Equal(days, LiveStoreSetup.Days(value, unit));
+
+    [Fact]
+    public void Tier_FromActiveEntitlements()
+    {
+        Assert.Equal(LiveTier.None, LiveStoreSetup.TierFrom([]));
+        Assert.Equal(LiveTier.None, LiveStoreSetup.TierFrom(null));
+        Assert.Equal(LiveTier.Rider, LiveStoreSetup.TierFrom(["live_timing"]));
+        Assert.Equal(LiveTier.Coach, LiveStoreSetup.TierFrom(["live_coach"]));
+        Assert.Equal(LiveTier.Coach, LiveStoreSetup.TierFrom(["live_timing", "live_coach", "other"]));
+    }
+}
+
 public class LiveTimingGateTests
 {
     private static LiveTiming Live(QueueHandler api, IEntitlements entitlements)
