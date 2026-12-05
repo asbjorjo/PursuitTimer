@@ -246,8 +246,106 @@ public partial class SettingsPageModel : ObservableObject
 
     partial void OnLiveEnabledChanged(bool value)
     {
+        if (value && !_gating && !LiveGate.Allows(LiveHelper.Store, LiveTier.Rider))
+        {
+            // Turned on without a subscription: the paywall first, and on only once bought.
+            MainThread.BeginInvokeOnMainThread(async () =>
+            {
+                SetLiveEnabled(false);
+                if (await OpenPaywallAsync(LiveTier.Rider)) SetLiveEnabled(true);
+            });
+            return;
+        }
         if (value) _ = LoadLiveFacilitiesAsync();
     }
+
+    private void SetLiveEnabled(bool value)
+    {
+        _gating = true;
+        LiveEnabled = value;
+        _gating = false;
+        if (value) _ = LoadLiveFacilitiesAsync();
+    }
+
+    partial void OnSelectedLiveRiderChanged(LiveRiderOption value)
+    {
+        if (_gating || value?.Id is null || LiveGate.Allows(LiveHelper.Store, LiveTier.Coach)) return;
+
+        // A coached rider needs Coach: the paywall first, and back to Me unless it was bought.
+        MainThread.BeginInvokeOnMainThread(async () =>
+        {
+            ShowRider(LiveRiders.FirstOrDefault());
+            if (await OpenPaywallAsync(LiveTier.Coach)) ShowRider(value);
+        });
+    }
+
+    /// <summary>Chooses a rider without asking for a subscription: the saved one, or after buying.</summary>
+    private void ShowRider(LiveRiderOption rider)
+    {
+        _gating = true;
+        SelectedLiveRider = rider;
+        _gating = false;
+    }
+
+    /// <summary>Settings changed by the app, not the user: no paywall.</summary>
+    private bool _gating;
+
+    /// <summary>
+    /// The paywall shown over Settings, until Settings shows again without it. Closing it shows
+    /// Settings again, which must keep the choices made so far rather than reload the saved ones.
+    /// </summary>
+    private Task<bool> _paywall;
+
+    private async Task<bool> OpenPaywallAsync(LiveTier needed)
+    {
+        if (_paywall is { IsCompleted: false }) return false;
+        Task<bool> paywall = PaywallPage.ShowAsync(needed);
+        _paywall = paywall;
+        bool unlocked = await paywall;
+        ShowSubscription();
+        if (unlocked) LiveMessage = string.Empty;
+        return unlocked;
+    }
+
+    /// <summary>"Rider", "Coach", "None" or not available in this build.</summary>
+    [ObservableProperty]
+    public partial string SubscriptionText { get; set; } = string.Empty;
+
+    /// <summary>The store sells something the user doesn't have yet.</summary>
+    [ObservableProperty]
+    public partial bool CanSubscribe { get; set; }
+
+    /// <summary>The user has a subscription to manage in the store.</summary>
+    [ObservableProperty]
+    public partial bool CanManageSubscription { get; set; }
+
+    private void ShowSubscription()
+    {
+        ILiveStore store = LiveHelper.Store;
+        LiveTier tier = LiveGate.Tier(store);
+        SubscriptionText = !store.IsAvailable ? AppResources.SubscriptionUnavailable : tier switch
+        {
+            LiveTier.Coach => AppResources.PaywallCoach,
+            LiveTier.Rider => AppResources.PaywallRider,
+            _ => AppResources.SubscriptionNone,
+        };
+        CanSubscribe = store.IsAvailable && tier != LiveTier.Coach;
+        CanManageSubscription = store.IsAvailable && tier != LiveTier.None;
+    }
+
+    private void OnEntitlementsChanged(object sender, EventArgs e) => MainThread.BeginInvokeOnMainThread(ShowSubscription);
+
+    public SettingsPageModel()
+    {
+        LiveHelper.Store.Changed += OnEntitlementsChanged;
+    }
+
+    /// <summary>Rider when there is none yet, otherwise the upgrade to Coach.</summary>
+    [RelayCommand]
+    public Task Subscribe() => OpenPaywallAsync(LiveGate.Tier(LiveHelper.Store) == LiveTier.None ? LiveTier.Rider : LiveTier.Coach);
+
+    [RelayCommand]
+    public Task ManageSubscription() => Launcher.Default.OpenAsync(LiveHelper.ManageSubscriptionsUrl);
 
     partial void OnSelectedLiveFacilityChanged(LiveFacilityOption value)
     {
@@ -350,7 +448,7 @@ public partial class SettingsPageModel : ObservableObject
     public async Task SignOut()
     {
         LiveHelper.Account.SignOut();
-        SelectedLiveRider = null;
+        ShowRider(null);
         await LoadLiveAccountAsync(_liveSettings with { RiderId = null, RiderName = null });
     }
 
@@ -371,7 +469,7 @@ public partial class SettingsPageModel : ObservableObject
         {
             LiveRiders.Add(new LiveRiderOption(saved, settings.RiderName ?? string.Empty));
         }
-        SelectedLiveRider = LiveRiders.FirstOrDefault(x => x.Id == chosen) ?? LiveRiders[0];
+        ShowRider(LiveRiders.FirstOrDefault(x => x.Id == chosen) ?? LiveRiders[0]);
 
         if (!IsSignedIn) return;
 
@@ -390,10 +488,10 @@ public partial class SettingsPageModel : ObservableObject
                 {
                     bool selected = SelectedLiveRider?.Id == rider.UserId;
                     LiveRiders[index] = new LiveRiderOption(rider.UserId, rider.ProfileName);
-                    if (selected) SelectedLiveRider = LiveRiders[index];
+                    if (selected) ShowRider(LiveRiders[index]);
                 }
             }
-            SelectedLiveRider = LiveRiders.FirstOrDefault(x => x.Id == chosen) ?? LiveRiders[0];
+            ShowRider(LiveRiders.FirstOrDefault(x => x.Id == chosen) ?? LiveRiders[0]);
         }
         catch (Exception e) when (e is LiveFeedException or System.Net.Http.HttpRequestException or System.Text.Json.JsonException)
         {
@@ -421,8 +519,12 @@ public partial class SettingsPageModel : ObservableObject
         SelectedRetention = RetentionOptions.FirstOrDefault(x => x.Months == months) ?? RetentionOptions[0];
 
         _liveSettings = LiveHelper.GetSettings();
+        _gating = true;
         LiveEnabled = _liveSettings.Enabled;
-        LiveMessage = string.Empty;
+        _gating = false;
+        LiveMessage = LiveHelper.Allows(_liveSettings) ? string.Empty : AppResources.LiveSubscriptionEnded;
+        ShowSubscription();
+        _ = LiveHelper.Store.RefreshAsync(default);
         _shownPoints.Clear();
         LiveIntermediates.Clear();
         LoadLiveTrack(_liveSettings);
@@ -433,7 +535,7 @@ public partial class SettingsPageModel : ObservableObject
             _showingFacility = false;
         }
         _ = LoadLiveFacilitiesAsync(refresh: true);
-        SelectedLiveRider = null;
+        ShowRider(null);
         _ = LoadLiveAccountAsync(_liveSettings);
     }
 
@@ -519,6 +621,17 @@ public partial class SettingsPageModel : ObservableObject
 
     internal void Appearing()
     {
+        // Back from the paywall: keep what was chosen before it opened.
+        if (_paywall is not null)
+        {
+            if (_paywall.IsCompleted) _paywall = null;
+            return;
+        }
         InitSettings();
+    }
+
+    internal void Disappearing()
+    {
+        if (_paywall is { IsCompleted: true }) _paywall = null;
     }
 }

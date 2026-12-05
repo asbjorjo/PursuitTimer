@@ -18,6 +18,8 @@ public enum LiveFeedStatus
     SignInNeeded,
     /// <summary>The signed-in user may not follow this rider (no longer their coach).</summary>
     NotAllowed,
+    /// <summary>The subscription live timing needs is missing, or ended before this session.</summary>
+    SubscriptionNeeded,
     /// <summary>Stopped by the app.</summary>
     Stopped,
 }

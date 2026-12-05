@@ -44,7 +44,14 @@ public partial class TimingPageModel : ObservableRecipient, IRecipient<TimingTar
     public TimingPageModel()
     {
         IsActive = true;
+        LiveHelper.Store.Changed += OnEntitlementsChanged;
     }
+
+    /// <summary>A subscription bought or restored starts live timing that was waiting for it.</summary>
+    private void OnEntitlementsChanged(object sender, EventArgs e) => MainThread.BeginInvokeOnMainThread(() =>
+    {
+        if (IsLive && _liveRun is null && LiveHelper.Allows(_live)) StartLive();
+    });
 
     public void InitSession()
     {
@@ -298,6 +305,7 @@ public partial class TimingPageModel : ObservableRecipient, IRecipient<TimingTar
             LiveFeedStatus.Reconnecting => AppResources.LiveReconnecting,
             LiveFeedStatus.SignInNeeded => AppResources.LiveSignInNeeded,
             LiveFeedStatus.NotAllowed => AppResources.LiveNotAllowed,
+            LiveFeedStatus.SubscriptionNeeded => AppResources.LiveSubscriptionNeeded,
             _ => AppResources.LiveStopped,
         };
     }

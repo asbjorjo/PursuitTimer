@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:strings="clr-namespace:PursuitTimer.Resources.Strings"
+             xmlns:pageModels="clr-namespace:PursuitTimer.Pages.Models"
+             x:Class="PursuitTimer.Pages.PaywallPage"
+             x:DataType="pageModels:PaywallPageModel"
+             Title="{Binding Heading}">
+
+    <ContentPage.Resources>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="StrokeThickness" Value="0"/>
+            <Setter Property="StrokeShape" Value="RoundRectangle 14"/>
+            <Setter Property="Padding" Value="14,12"/>
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#F6F5FA, Dark={StaticResource Gray900}}"/>
+        </Style>
+
+        <Style x:Key="Caption" TargetType="Label">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}"/>
+        </Style>
+
+        <Style x:Key="Link" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="Transparent"/>
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Padding" Value="4,0"/>
+        </Style>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="*,Auto">
+        <ScrollView>
+            <VerticalStackLayout Padding="16,24,16,12" Spacing="14">
+                <Label
+                    AutomationId="PaywallHeading"
+                    FontSize="26"
+                    FontAttributes="Bold"
+                    Text="{Binding Heading}"/>
+                <Label FontSize="16" Text="{Binding Pitch}"/>
+
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Packages}" Spacing="10">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="pageModels:PaywallOption">
+                            <Border Style="{StaticResource Card}">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                        <Label FontSize="17" FontAttributes="Bold" Text="{Binding Name}"/>
+                                        <Label FontSize="15" Text="{Binding Price}"/>
+                                        <Label Style="{StaticResource Caption}" Text="{Binding Terms}"/>
+                                    </VerticalStackLayout>
+                                    <Button
+                                        Grid.Column="1"
+                                        AutomationId="PaywallBuy"
+                                        VerticalOptions="Center"
+                                        CornerRadius="18"
+                                        Padding="16,6"
+                                        Text="{x:Static strings:AppResources.PaywallSubscribe}"
+                                        Command="{Binding Buy}"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}"/>
+
+                <Label
+                    AutomationId="PaywallMessage"
+                    FontSize="15"
+                    Text="{Binding Message}"
+                    IsVisible="{Binding HasMessage}"/>
+
+                <Label Style="{StaticResource Caption}" Text="{x:Static strings:AppResources.PaywallFinePrint}"/>
+
+                <HorizontalStackLayout HorizontalOptions="Center" Spacing="8">
+                    <Button
+                        Style="{StaticResource Link}"
+                        AutomationId="PaywallTerms"
+                        Text="{x:Static strings:AppResources.PaywallTerms}"
+                        Command="{Binding OpenLinkCommand}"
+                        CommandParameter="{x:Static pageModels:PaywallPageModel.TermsUrl}"/>
+                    <Button
+                        Style="{StaticResource Link}"
+                        AutomationId="PaywallPrivacy"
+                        Text="{x:Static strings:AppResources.PaywallPrivacy}"
+                        Command="{Binding OpenLinkCommand}"
+                        CommandParameter="{x:Static pageModels:PaywallPageModel.PrivacyUrl}"/>
+                </HorizontalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="10" Padding="14,10">
+            <Button
+                AutomationId="PaywallRestore"
+                FontSize="16"
+                CornerRadius="22"
+                HeightRequest="44"
+                BorderWidth="1.5"
+                BorderColor="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray500}}"
+                BackgroundColor="Transparent"
+                TextColor="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray200}}"
+                Text="{x:Static strings:AppResources.PaywallRestore}"
+                Command="{Binding RestoreCommand}"/>
+            <Button
+                Grid.Column="1"
+                AutomationId="PaywallClose"
+                FontSize="16"
+                FontAttributes="Bold"
+                CornerRadius="22"
+                HeightRequest="44"
+                Text="{x:Static strings:AppResources.PaywallNotNow}"
+                Command="{Binding CloseCommand}"/>
+        </Grid>
+    </Grid>
+</ContentPage>

@@ -357,4 +357,94 @@
   <data name="LiveTrackPoints" xml:space="preserve">
     <value>{0} tidspunkter på banen.</value>
   </data>
+  <data name="PaywallHeading" xml:space="preserve">
+    <value>Live-tidtaking fra VeloTime</value>
+  </data>
+  <data name="PaywallCoachHeading" xml:space="preserve">
+    <value>Live-tidtaking for trenere</value>
+  </data>
+  <data name="PaywallPitch" xml:space="preserve">
+    <value>Mellomtidene dine kommer på tidsskjermen når du passerer banens tidtakingssløyfer, med målfarger, oppsummering og historikk. Ingen trykking.</value>
+  </data>
+  <data name="PaywallCoachPitch" xml:space="preserve">
+    <value>Følg rytterne som har invitert deg som trener på VeloTime live, i tillegg til deg selv.</value>
+  </data>
+  <data name="PaywallUnavailable" xml:space="preserve">
+    <value>Abonnement kan ikke kjøpes i denne versjonen av appen ennå.</value>
+  </data>
+  <data name="PaywallNoPackages" xml:space="preserve">
+    <value>Butikken kunne ikke vise abonnementene. Sjekk tilkoblingen og prøv igjen.</value>
+  </data>
+  <data name="PaywallPurchaseFailed" xml:space="preserve">
+    <value>Kjøpet gikk ikke gjennom. Prøv igjen, eller gjenopprett kjøp.</value>
+  </data>
+  <data name="PaywallNothingToRestore" xml:space="preserve">
+    <value>Fant ikke noe abonnement å gjenopprette for denne butikkontoen.</value>
+  </data>
+  <data name="PaywallPackageName" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="PaywallRider" xml:space="preserve">
+    <value>Rytter</value>
+  </data>
+  <data name="PaywallCoach" xml:space="preserve">
+    <value>Trener</value>
+  </data>
+  <data name="PaywallMonthly" xml:space="preserve">
+    <value>månedlig</value>
+  </data>
+  <data name="PaywallYearly" xml:space="preserve">
+    <value>årlig</value>
+  </data>
+  <data name="PaywallPerMonth" xml:space="preserve">
+    <value>{0} per måned</value>
+  </data>
+  <data name="PaywallPerYear" xml:space="preserve">
+    <value>{0} per år</value>
+  </data>
+  <data name="PaywallTrial" xml:space="preserve">
+    <value>{0} dager gratis, fornyes deretter til du sier opp</value>
+  </data>
+  <data name="PaywallRenews" xml:space="preserve">
+    <value>Fornyes til du sier opp</value>
+  </data>
+  <data name="PaywallSubscribe" xml:space="preserve">
+    <value>Abonner</value>
+  </data>
+  <data name="PaywallRestore" xml:space="preserve">
+    <value>Gjenopprett kjøp</value>
+  </data>
+  <data name="PaywallNotNow" xml:space="preserve">
+    <value>Ikke nå</value>
+  </data>
+  <data name="PaywallTerms" xml:space="preserve">
+    <value>Vilkår for bruk</value>
+  </data>
+  <data name="PaywallPrivacy" xml:space="preserve">
+    <value>Personvern</value>
+  </data>
+  <data name="PaywallFinePrint" xml:space="preserve">
+    <value>Betalingen belastes butikkontoen din. Abonnementet fornyes automatisk med mindre det sies opp minst 24 timer før perioden er over. Administrer eller si opp i butikkens kontoinnstillinger.</value>
+  </data>
+  <data name="LiveSubscriptionNeeded" xml:space="preserve">
+    <value>Abonnement trengs</value>
+  </data>
+  <data name="LiveSubscriptionEnded" xml:space="preserve">
+    <value>Live-tidtaking står på pause: den trenger et abonnement.</value>
+  </data>
+  <data name="Subscription" xml:space="preserve">
+    <value>Abonnement</value>
+  </data>
+  <data name="SubscriptionNone" xml:space="preserve">
+    <value>Ingen</value>
+  </data>
+  <data name="SubscriptionUnavailable" xml:space="preserve">
+    <value>Ikke i denne versjonen</value>
+  </data>
+  <data name="SubscriptionChoose" xml:space="preserve">
+    <value>Velg abonnement</value>
+  </data>
+  <data name="SubscriptionManage" xml:space="preserve">
+    <value>Administrer abonnement</value>
+  </data>
 </root>
