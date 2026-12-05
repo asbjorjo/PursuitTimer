@@ -708,11 +708,29 @@ namespace PursuitTimer.Resources.Strings {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Banens tidspunkter kan velges her etter første økt med live tidtaking.
+        ///   Looks up a localized string similar to Velg banen for å velge rundepunkt og mellomtider.
         /// </summary>
         public static string LiveNoTrack {
             get {
                 return ResourceManager.GetString("LiveNoTrack", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bane.
+        /// </summary>
+        public static string LiveTrack {
+            get {
+                return ResourceManager.GetString("LiveTrack", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fikk ikke hentet banens tidspunkter. Prøv igjen.
+        /// </summary>
+        public static string LiveTrackFailed {
+            get {
+                return ResourceManager.GetString("LiveTrackFailed", resourceCulture);
             }
         }
         

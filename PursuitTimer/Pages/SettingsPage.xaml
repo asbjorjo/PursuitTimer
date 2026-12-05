@@ -297,6 +297,20 @@
                             </Grid>
                             <BoxView Style="{StaticResource Divider}"/>
                             <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="52">
+                                <Label Style="{StaticResource RowLabel}" Text="{x:Static strings:AppResources.LiveTrack}"/>
+                                <Picker
+                                    Grid.Column="1"
+                                    AutomationId="LiveTrackPicker"
+                                    FontSize="17"
+                                    VerticalOptions="Center"
+                                    HorizontalTextAlignment="End"
+                                    Title="{x:Static strings:AppResources.LiveTrack}"
+                                    TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                                    ItemsSource="{Binding LiveFacilities}"
+                                    SelectedItem="{Binding SelectedLiveFacility}"/>
+                            </Grid>
+                            <BoxView Style="{StaticResource Divider}"/>
+                            <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="52">
                                 <Label Style="{StaticResource RowLabel}" Text="{x:Static strings:AppResources.LiveLapPoint}"/>
                                 <Picker
                                     Grid.Column="1"

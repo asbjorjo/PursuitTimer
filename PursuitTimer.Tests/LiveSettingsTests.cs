@@ -124,6 +124,31 @@ public class LiveSettingsTests
 public class CoursePointNamesTests
 {
     [Fact]
+    public async Task Facilities_AreListedByName()
+    {
+        QueueHandler handler = new();
+        handler.Then(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent($$"""[{"id":"{{Lap250}}","name":"Sola Arena","timeZone":"Europe/Oslo","layouts":[]},{"id":"{{Green}}","name":"Asker","layouts":[]}]"""),
+        });
+        CoursePointNames names = new(new HttpClient(handler) { BaseAddress = new Uri("https://api.example.test/api/facilities/") });
+
+        IReadOnlyList<LiveFacility> facilities = await names.GetFacilitiesAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("/api/facilities/facility", handler.Requests[0].RequestUri.PathAndQuery);
+        Assert.Equal([new LiveFacility(Green, "Asker"), new LiveFacility(Lap250, "Sola Arena")], facilities);
+    }
+
+    [Fact]
+    public async Task Facilities_EmptyWhenTheyCantBeRead()
+    {
+        QueueHandler handler = new() { WhenEmpty = HttpStatusCode.ServiceUnavailable };
+        CoursePointNames names = new(new HttpClient(handler) { BaseAddress = new Uri("https://api.example.test/api/facilities/") });
+
+        Assert.Empty(await names.GetFacilitiesAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task Track_ListsLayoutPointsInOrder()
     {
         QueueHandler handler = new();

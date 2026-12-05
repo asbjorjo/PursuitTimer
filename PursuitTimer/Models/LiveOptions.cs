@@ -24,3 +24,9 @@ public partial class LiveIntermediateOption(Guid id, string name, bool shown) : 
     [ObservableProperty]
     public partial bool Shown { get; set; } = shown;
 }
+
+/// <summary>A facility to choose the track from, with its name.</summary>
+public record LiveFacilityOption(Guid Id, string Name)
+{
+    public override string ToString() => Name;
+}

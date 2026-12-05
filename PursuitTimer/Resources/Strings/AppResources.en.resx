@@ -334,6 +334,12 @@
     <value>Intermediates</value>
   </data>
   <data name="LiveNoTrack" xml:space="preserve">
-    <value>The track's timing points can be chosen here after your first session with live timing. Until then the green line gives laps, and every other point shows intermediates.</value>
+    <value>Choose the track to pick the lap point and intermediates. Your first session with live timing finds it too. Until then the green line gives laps, and every other point shows intermediates.</value>
+  </data>
+  <data name="LiveTrack" xml:space="preserve">
+    <value>Track</value>
+  </data>
+  <data name="LiveTrackFailed" xml:space="preserve">
+    <value>Couldn't read the track's timing points. Try again.</value>
   </data>
 </root>
