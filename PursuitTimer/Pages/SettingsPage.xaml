@@ -17,6 +17,7 @@
 
     <ContentPage.Resources>
         <toolkit:InvertedBoolConverter x:Key="InvertedBool"/>
+        <toolkit:IsStringNotNullOrEmptyConverter x:Key="IsStringNotNullOrEmptyConverter"/>
 
         <!-- Section heading above each card, e.g. TARGET. -->
         <Style x:Key="SectionHeader" TargetType="Label">
@@ -310,6 +311,13 @@
                                     ItemsSource="{Binding LiveFacilities}"
                                     SelectedItem="{Binding SelectedLiveFacility}"/>
                             </Grid>
+                            <Label
+                                FontSize="13"
+                                AutomationId="LiveTracksStatus"
+                                Margin="0,0,0,8"
+                                TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}"
+                                Text="{Binding LiveTracksStatus}"
+                                IsVisible="{Binding LiveTracksStatus, Converter={StaticResource IsStringNotNullOrEmptyConverter}}"/>
                             <BoxView Style="{StaticResource Divider}"/>
                             <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="52">
                                 <Label Style="{StaticResource RowLabel}" Text="{x:Static strings:AppResources.LiveLapPoint}"/>

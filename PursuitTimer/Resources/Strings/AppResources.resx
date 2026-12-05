@@ -336,10 +336,25 @@
   <data name="LiveTrack" xml:space="preserve">
     <value>Bane</value>
   </data>
-  <data name="LiveTrackFailed" xml:space="preserve">
-    <value>Fikk ikke hentet banens tidspunkter. Prøv igjen.</value>
+  <data name="LiveTracksLoading" xml:space="preserve">
+    <value>Henter baner fra VeloTime …</value>
+  </data>
+  <data name="LiveTracksNone" xml:space="preserve">
+    <value>VeloTime har ingen baner.</value>
+  </data>
+  <data name="LiveTracksFound" xml:space="preserve">
+    <value>{0} baner fra VeloTime.</value>
   </data>
   <data name="LiveTracksFailed" xml:space="preserve">
-    <value>Fikk ikke hentet banene fra VeloTime. Åpne Bane for å prøve igjen.</value>
+    <value>Fikk ikke hentet banene fra VeloTime: {0}. Åpne Bane for å prøve igjen.</value>
+  </data>
+  <data name="LiveTrackFailed" xml:space="preserve">
+    <value>Fikk ikke hentet banens tidspunkter: {0}. Velg banen igjen for å prøve på nytt.</value>
+  </data>
+  <data name="LiveTrackNoPoints" xml:space="preserve">
+    <value>Banen har ingen tidspunkter i VeloTime.</value>
+  </data>
+  <data name="LiveTrackPoints" xml:space="preserve">
+    <value>{0} tidspunkter på banen.</value>
   </data>
 </root>

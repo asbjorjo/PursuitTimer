@@ -29,6 +29,9 @@ public sealed record LiveSettings(bool Enabled, Guid? RiderId, string RiderName,
 /// <summary>A timing point on a track, in track order.</summary>
 public sealed record LiveTrackPoint(Guid Id, string Name);
 
+/// <summary>VeloTime couldn't answer a request now; the message says what went wrong, for the rider.</summary>
+public class LiveFetchException(string message, Exception inner = null) : Exception(message, inner);
+
 /// <summary>A facility (velodrome) on VeloTime.</summary>
 public sealed record LiveFacility(Guid Id, string Name);
 
@@ -209,21 +212,46 @@ public class CoursePointNames
         }
     }
 
-    /// <summary>The facilities on VeloTime, by name. Null when they can't be read now.</summary>
+    /// <summary>The facilities on VeloTime, by name.</summary>
+    /// <exception cref="LiveFetchException">They can't be read now; the message says why.</exception>
     public async Task<IReadOnlyList<LiveFacility>> GetFacilitiesAsync(CancellationToken cancellationToken)
     {
+        List<LiveFacility> facilities = await FetchAsync<List<LiveFacility>>("facility", cancellationToken);
+        return [.. (facilities ?? []).Where(x => x is not null && x.Id != Guid.Empty)
+            .OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)];
+    }
+
+    /// <summary>
+    /// Reads JSON, turning every failure but the caller's cancellation into a
+    /// <see cref="LiveFetchException"/> that names the address and what went wrong.
+    /// </summary>
+    private async Task<T> FetchAsync<T>(string path, CancellationToken cancellationToken)
+    {
+        Uri address = _http.BaseAddress is null ? new Uri(path, UriKind.RelativeOrAbsolute) : new Uri(_http.BaseAddress, path);
         try
         {
-            List<LiveFacility> facilities = await GetJsonAsync<List<LiveFacility>>("facility", cancellationToken);
-            return [.. (facilities ?? []).Where(x => x is not null && x.Id != Guid.Empty)
-                .OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)];
+            return await GetJsonAsync<T>(path, cancellationToken);
         }
-        catch (Exception e) when (Unavailable(e, cancellationToken))
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            System.Diagnostics.Debug.WriteLine($"VeloTime facilities: {e}");
-            return null;
+            throw;
+        }
+        catch (HttpRequestException e) when (e.StatusCode is System.Net.HttpStatusCode status)
+        {
+            throw new LiveFetchException($"HTTP {(int)status} {status}, {address}", e);
+        }
+        catch (OperationCanceledException e)
+        {
+            throw new LiveFetchException($"No answer in time, {address}", e);
+        }
+        catch (Exception e)
+        {
+            throw new LiveFetchException($"{e.GetType().Name}: {e.Message} ({address})", e);
         }
     }
+
+    /// <summary>Why the last read of a track failed, or null.</summary>
+    public string LastTrackFailure { get; private set; }
 
     /// <summary>
     /// The timing points of a facility, in track order: layouts in use first, each along its
@@ -234,11 +262,12 @@ public class CoursePointNames
         List<Layout> layouts;
         try
         {
-            layouts = await GetJsonAsync<List<Layout>>($"facility/{facilityId}/layouts", cancellationToken);
+            layouts = await FetchAsync<List<Layout>>($"facility/{facilityId}/layouts", cancellationToken);
+            LastTrackFailure = null;
         }
-        catch (Exception e) when (Unavailable(e, cancellationToken))
+        catch (LiveFetchException e)
         {
-            System.Diagnostics.Debug.WriteLine($"VeloTime layouts of {facilityId}: {e}");
+            LastTrackFailure = e.Message;
             return null;
         }
         if (layouts is null) return null;

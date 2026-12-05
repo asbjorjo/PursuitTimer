@@ -183,8 +183,16 @@ public partial class SettingsPageModel : ObservableObject
     private bool _loadingFacilities;
     private bool _showingFacility;
 
-    /// <summary>VeloTime's facilities, so the track can be chosen before riding.</summary>
-    public ObservableCollection<LiveFacilityOption> LiveFacilities { get; } = [];
+    /// <summary>
+    /// VeloTime's facilities, so the track can be chosen before riding. Replaced as a whole, so the
+    /// picker shows every new list.
+    /// </summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<LiveFacilityOption> LiveFacilities { get; set; } = [];
+
+    /// <summary>How the track list stands: loading, how many tracks, or why it failed.</summary>
+    [ObservableProperty]
+    public partial string LiveTracksStatus { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial LiveFacilityOption SelectedLiveFacility { get; set; }
@@ -207,23 +215,31 @@ public partial class SettingsPageModel : ObservableObject
         _loadingFacilities = true;
         try
         {
+            if (LiveFacilities.Count == 0) LiveTracksStatus = AppResources.LiveTracksLoading;
             IReadOnlyList<LiveFacility> facilities = await LiveHelper.Points.GetFacilitiesAsync(default);
-            if (facilities is null || facilities.Count == 0)
+            if (facilities.Count == 0)
             {
-                if (LiveEnabled && LiveFacilities.Count == 0) LiveMessage = AppResources.LiveTracksFailed;
+                LiveTracksStatus = AppResources.LiveTracksNone;
                 return;
             }
 
             _facilitiesLoadedAt = DateTimeOffset.UtcNow;
-            if (LiveMessage == AppResources.LiveTracksFailed) LiveMessage = string.Empty;
             _showingFacility = true;
-            LiveFacilities.Clear();
-            foreach (LiveFacility facility in facilities) LiveFacilities.Add(new LiveFacilityOption(facility.Id, facility.Name));
+            LiveFacilities = [.. facilities.Select(x => new LiveFacilityOption(x.Id, x.Name))];
             SelectedLiveFacility = LiveFacilities.FirstOrDefault(x => x.Id == _liveTrack?.FacilityId);
             _showingFacility = false;
+            LiveTracksStatus = string.Format(AppResources.LiveTracksFound, LiveFacilities.Count);
+        }
+        catch (Exception e)
+        {
+            // Every failure shows, with what went wrong, so it can be told apart on a device.
+            System.Diagnostics.Debug.WriteLine($"VeloTime tracks: {e}");
+            LiveTracksStatus = string.Format(AppResources.LiveTracksFailed,
+                e is LiveFetchException ? e.Message : $"{e.GetType().Name}: {e.Message}");
         }
         finally
         {
+            _showingFacility = false;
             _loadingFacilities = false;
         }
     }
@@ -242,13 +258,28 @@ public partial class SettingsPageModel : ObservableObject
     /// <summary>Reads the chosen facility's timing points, keeping the choices made for them before.</summary>
     private async Task ChooseFacilityAsync(LiveFacilityOption facility)
     {
-        LiveTrack track = await LiveHelper.Points.GetTrackAsync(facility.Id, default);
+        LiveTracksStatus = AppResources.LiveTracksLoading;
+        LiveTrack track;
+        try
+        {
+            track = await LiveHelper.Points.GetTrackAsync(facility.Id, default);
+        }
+        catch (Exception e)
+        {
+            track = null;
+            LiveTracksStatus = string.Format(AppResources.LiveTrackFailed, $"{e.GetType().Name}: {e.Message}");
+            return;
+        }
         if (SelectedLiveFacility != facility) return;
         if (track is null)
         {
-            LiveMessage = AppResources.LiveTrackFailed;
+            LiveTracksStatus = string.Format(AppResources.LiveTrackFailed, LiveHelper.Points.LastTrackFailure);
             return;
         }
+
+        LiveTracksStatus = track.Points.Count == 0
+            ? AppResources.LiveTrackNoPoints
+            : string.Format(AppResources.LiveTrackPoints, track.Points.Count);
 
         ShowTrack(track, _liveSettings with { LapPoint = SelectedLiveLap?.Id, HiddenPoints = HiddenLivePoints() });
     }

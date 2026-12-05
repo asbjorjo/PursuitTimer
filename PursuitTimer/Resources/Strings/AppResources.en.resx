@@ -336,10 +336,25 @@
   <data name="LiveTrack" xml:space="preserve">
     <value>Track</value>
   </data>
-  <data name="LiveTrackFailed" xml:space="preserve">
-    <value>Couldn't read the track's timing points. Try again.</value>
+  <data name="LiveTracksLoading" xml:space="preserve">
+    <value>Getting tracks from VeloTime…</value>
+  </data>
+  <data name="LiveTracksNone" xml:space="preserve">
+    <value>VeloTime has no tracks.</value>
+  </data>
+  <data name="LiveTracksFound" xml:space="preserve">
+    <value>{0} tracks from VeloTime.</value>
   </data>
   <data name="LiveTracksFailed" xml:space="preserve">
-    <value>Couldn't get the tracks from VeloTime. Open Track to try again.</value>
+    <value>Couldn't get the tracks from VeloTime: {0}. Open Track to try again.</value>
+  </data>
+  <data name="LiveTrackFailed" xml:space="preserve">
+    <value>Couldn't get the track's timing points: {0}. Choose the track again to retry.</value>
+  </data>
+  <data name="LiveTrackNoPoints" xml:space="preserve">
+    <value>The track has no timing points on VeloTime.</value>
+  </data>
+  <data name="LiveTrackPoints" xml:space="preserve">
+    <value>{0} timing points on the track.</value>
   </data>
 </root>
