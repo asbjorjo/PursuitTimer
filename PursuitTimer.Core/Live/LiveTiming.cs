@@ -19,18 +19,23 @@ public class LiveTiming
     private readonly LiveFeedClient _client;
     private readonly CoursePointNames _names;
     private readonly TimeProvider _time;
+    private readonly IEntitlements _entitlements;
     private readonly object _gate = new();
     private Dictionary<Guid, string> _knownNames = [];
     private (LiveSettings Settings, DateTimeOffset? Since)? _started;
     private Guid? _trackFacility;
     private LiveTrack _track;
 
-    public LiveTiming(LiveFeedClient client, CoursePointNames names, TimeProvider time = null)
+    /// <param name="entitlements">What the user has paid for; null lets every run through.</param>
+    public LiveTiming(LiveFeedClient client, CoursePointNames names, TimeProvider time = null, IEntitlements entitlements = null)
     {
         _client = client;
         _names = names;
         _time = time ?? TimeProvider.System;
+        _entitlements = entitlements;
     }
+
+    private bool Allowed(LiveSettings settings) => _entitlements is null || LiveGate.Allows(_entitlements, settings);
 
     /// <summary>Raised from a background thread.</summary>
     public event EventHandler<LiveTimingUpdate> Updated;
@@ -43,9 +48,15 @@ public class LiveTiming
     /// <paramref name="target"/> is read at each update, so a changed target applies at once.
     /// Only passings after the start show. With <paramref name="resume"/>, such as back from the
     /// background, the previous start with the same settings still counts.
+    /// Without the subscription the settings need it doesn't start; a subscription that ends while
+    /// riding stops it when the next session starts, never mid-ride.
     /// </summary>
     public async Task<LiveFeedStatus> RunAsync(LiveSettings settings, Func<TimingTarget> target, bool resume, CancellationToken cancellationToken)
     {
+        if (!Allowed(settings)) return LiveFeedStatus.SubscriptionNeeded;
+
+        using CancellationTokenSource ended = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        bool lapsed = false;
         LiveSessionTracker tracker = new(settings.RiderId);
         LiveFeed feed = new(_client, _time);
         LiveFeedStatus status = LiveFeedStatus.Connecting;
@@ -75,12 +86,20 @@ public class LiveTiming
 
         feed.StatusChanged += (_, value) =>
         {
+            if (lapsed) return;
             status = value;
             Publish(false);
         };
 
         feed.SessionChanged += (_, newSession) =>
         {
+            if (lapsed) return;
+            if (newSession && !Allowed(settings))
+            {
+                lapsed = true;
+                ended.Cancel();
+                return;
+            }
             Publish(newSession);
             _ = FindTrackAsync(tracker, () => Publish(false), cancellationToken);
             _ = NameNewPointsAsync(tracker, () => Publish(false), cancellationToken);
@@ -98,7 +117,8 @@ public class LiveTiming
             lock (_gate) _started = (settings, tracker.Since);
         }
 
-        return await feed.RunAsync(tracker, cancellationToken);
+        LiveFeedStatus end = await feed.RunAsync(tracker, ended.Token);
+        return lapsed && !cancellationToken.IsCancellationRequested ? LiveFeedStatus.SubscriptionNeeded : end;
     }
 
     /// <summary>

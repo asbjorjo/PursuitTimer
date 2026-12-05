@@ -255,6 +255,30 @@
                                 VerticalOptions="Center"
                                 IsToggled="{Binding LiveEnabled}"/>
                         </Grid>
+                        <BoxView Style="{StaticResource Divider}"/>
+                        <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="52">
+                            <Label Style="{StaticResource RowLabel}" Text="{x:Static strings:AppResources.Subscription}"/>
+                            <Label
+                                Grid.Column="1"
+                                AutomationId="LiveSubscriptionText"
+                                FontSize="17"
+                                VerticalOptions="Center"
+                                Text="{Binding SubscriptionText}"/>
+                        </Grid>
+                        <HorizontalStackLayout Spacing="16" Margin="0,0,0,8">
+                            <Button
+                                AutomationId="LiveSubscribeButton"
+                                Style="{StaticResource TextButton}"
+                                IsVisible="{Binding CanSubscribe}"
+                                Text="{x:Static strings:AppResources.SubscriptionChoose}"
+                                Command="{Binding SubscribeCommand}"/>
+                            <Button
+                                AutomationId="LiveManageSubscriptionButton"
+                                Style="{StaticResource TextButton}"
+                                IsVisible="{Binding CanManageSubscription}"
+                                Text="{x:Static strings:AppResources.SubscriptionManage}"
+                                Command="{Binding ManageSubscriptionCommand}"/>
+                        </HorizontalStackLayout>
                         <VerticalStackLayout IsVisible="{Binding LiveEnabled}">
                             <BoxView Style="{StaticResource Divider}"/>
                             <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="52" IsVisible="{Binding IsSignedOut}">

@@ -28,9 +28,57 @@ public static class LiveHelper
     /// instead of calling VeloTime, signed in as a test rider. The UI tests use it.
     /// </summary>
     public const string ReplayFile = "live-replay.json";
+
+    /// <summary>
+    /// With this file in the app's data folder, a Debug build sells subscriptions from a fake store
+    /// that charges nothing: <c>{ "tier": "None|Rider|Coach", "restorable": "None|Rider|Coach" }</c>.
+    /// Without it, live timing stays locked, as in a build without a store key. The UI tests use it.
+    /// </summary>
+    public const string StoreFile = "live-store.json";
 #endif
 
+    private static readonly Lazy<ILiveStore> _store = new(CreateStore);
+
     private static readonly Lazy<(VeloTimeAccount Account, LiveFeedClient Client, LiveTiming Timing, CoursePointNames Points)> _live = new(Create);
+
+    /// <summary>Where live timing subscriptions are bought, and what the user has.</summary>
+    public static ILiveStore Store => _store.Value;
+
+    /// <summary>The settings may run now: live off, or the subscription they need is there.</summary>
+    public static bool Allows(LiveSettings settings) => LiveGate.Allows(Store, settings);
+
+    /// <summary>The store's own page for managing subscriptions.</summary>
+    public static Uri ManageSubscriptionsUrl =>
+#if ANDROID
+        new($"https://play.google.com/store/account/subscriptions?package={AppInfo.Current.PackageName}");
+#else
+        new("https://apps.apple.com/account/subscriptions");
+#endif
+
+    private static ILiveStore CreateStore()
+    {
+#if DEBUG
+        string file = FilePathHelper.GetFilePath(StoreFile);
+        if (File.Exists(file))
+        {
+            try
+            {
+                using System.Text.Json.JsonDocument json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(file));
+                static LiveTier Read(System.Text.Json.JsonElement root, string name) =>
+                    root.TryGetProperty(name, out System.Text.Json.JsonElement value) && Enum.TryParse(value.GetString(), true, out LiveTier tier)
+                        ? tier
+                        : LiveTier.None;
+                return new FakeLiveStore(Read(json.RootElement, "tier")) { Restorable = Read(json.RootElement, "restorable") };
+            }
+            catch (System.Text.Json.JsonException e)
+            {
+                System.Diagnostics.Debug.WriteLine($"Fake store: {e.Message}");
+            }
+        }
+#endif
+        // RevenueCat comes with the store keys; until then nothing can be bought.
+        return new NoLiveStore();
+    }
 
     internal static LiveSettingsStore SettingsStore { get; } = new(PreferencesStore.Default);
 
@@ -74,7 +122,7 @@ public static class LiveHelper
         VeloTimeAccount account = new(new VeloTimeSignIn(new VeloTimeSignInOptions(Issuer, ClientId, RedirectUri), http), tokens);
         LiveFeedClient client = new(statistics, account);
         CoursePointNames points = new(facilities, account);
-        LiveTiming timing = new(client, points);
+        LiveTiming timing = new(client, points, entitlements: Store);
         timing.TrackFound += (_, track) => SettingsStore.SaveTrack(track);
         return (account, client, timing, points);
     }
