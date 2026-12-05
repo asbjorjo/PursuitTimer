@@ -137,13 +137,47 @@ public class CoursePointNames
     private sealed record Layout(List<Segment> Segments, bool InUse = true);
 
     private readonly HttpClient _http;
+    private readonly IAccessTokenProvider _tokens;
     private readonly Dictionary<Guid, string> _names = [];
     private readonly SemaphoreSlim _lock = new(1, 1);
 
-    public CoursePointNames(HttpClient http)
+    /// <param name="tokens">
+    /// When given and signed in, a request VeloTime refuses without a token is tried again with the
+    /// rider's token. The Facilities API is public, so it isn't sent otherwise.
+    /// </param>
+    public CoursePointNames(HttpClient http, IAccessTokenProvider tokens = null)
     {
         _http = http;
+        _tokens = tokens;
     }
+
+    private async Task<T> GetJsonAsync<T>(string path, CancellationToken cancellationToken)
+    {
+        HttpResponseMessage response = await _http.GetAsync(path, cancellationToken);
+        try
+        {
+            if (response.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden && _tokens is not null)
+            {
+                string token = await _tokens.GetAccessTokenAsync(cancellationToken);
+                using HttpRequestMessage request = new(HttpMethod.Get, path);
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+                response.Dispose();
+                response = await _http.SendAsync(request, cancellationToken);
+            }
+
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadFromJsonAsync<T>(LiveEventParser.Json, cancellationToken);
+        }
+        finally
+        {
+            response.Dispose();
+        }
+    }
+
+    /// <summary>Failures that mean "not now": offline, slow, refused or an unexpected answer.</summary>
+    private static bool Unavailable(Exception e, CancellationToken cancellationToken) =>
+        e is HttpRequestException or System.Text.Json.JsonException or NotSupportedException or LiveFeedException
+        || (e is OperationCanceledException && !cancellationToken.IsCancellationRequested);
 
     /// <summary>
     /// Names for the given points, reading the ones not known yet. A point whose name can't be read
@@ -158,10 +192,10 @@ public class CoursePointNames
             {
                 try
                 {
-                    CoursePoint point = await _http.GetFromJsonAsync<CoursePoint>($"coursepoint/{id}", LiveEventParser.Json, cancellationToken);
+                    CoursePoint point = await GetJsonAsync<CoursePoint>($"coursepoint/{id}", cancellationToken);
                     if (point is not null) _names[id] = point.Name ?? string.Empty;
                 }
-                catch (Exception e) when (e is HttpRequestException or System.Text.Json.JsonException)
+                catch (Exception e) when (Unavailable(e, cancellationToken))
                 {
                     // Not now; asked again with the next passing.
                 }
@@ -175,17 +209,19 @@ public class CoursePointNames
         }
     }
 
-    /// <summary>The facilities on VeloTime, by name. Empty when they can't be read now.</summary>
+    /// <summary>The facilities on VeloTime, by name. Null when they can't be read now.</summary>
     public async Task<IReadOnlyList<LiveFacility>> GetFacilitiesAsync(CancellationToken cancellationToken)
     {
         try
         {
-            List<LiveFacility> facilities = await _http.GetFromJsonAsync<List<LiveFacility>>("facility", LiveEventParser.Json, cancellationToken);
-            return [.. (facilities ?? []).Where(x => x is not null).OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)];
+            List<LiveFacility> facilities = await GetJsonAsync<List<LiveFacility>>("facility", cancellationToken);
+            return [.. (facilities ?? []).Where(x => x is not null && x.Id != Guid.Empty)
+                .OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)];
         }
-        catch (Exception e) when (e is HttpRequestException or System.Text.Json.JsonException)
+        catch (Exception e) when (Unavailable(e, cancellationToken))
         {
-            return [];
+            System.Diagnostics.Debug.WriteLine($"VeloTime facilities: {e}");
+            return null;
         }
     }
 
@@ -198,10 +234,11 @@ public class CoursePointNames
         List<Layout> layouts;
         try
         {
-            layouts = await _http.GetFromJsonAsync<List<Layout>>($"facility/{facilityId}/layouts", LiveEventParser.Json, cancellationToken);
+            layouts = await GetJsonAsync<List<Layout>>($"facility/{facilityId}/layouts", cancellationToken);
         }
-        catch (Exception e) when (e is HttpRequestException or System.Text.Json.JsonException)
+        catch (Exception e) when (Unavailable(e, cancellationToken))
         {
+            System.Diagnostics.Debug.WriteLine($"VeloTime layouts of {facilityId}: {e}");
             return null;
         }
         if (layouts is null) return null;

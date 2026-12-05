@@ -13,4 +13,7 @@ public partial class SettingsPage : ContentPage
     {
         model.Appearing();
     }
+
+    // The track list may have failed to load (offline): try again when it is opened.
+    private void OnTrackPickerFocused(object sender, FocusEventArgs e) => _ = model.LoadLiveFacilitiesAsync();
 }

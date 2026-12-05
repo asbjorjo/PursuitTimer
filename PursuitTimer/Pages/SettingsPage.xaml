@@ -301,6 +301,7 @@
                                 <Picker
                                     Grid.Column="1"
                                     AutomationId="LiveTrackPicker"
+                                    Focused="OnTrackPickerFocused"
                                     FontSize="17"
                                     VerticalOptions="Center"
                                     HorizontalTextAlignment="End"
@@ -315,6 +316,7 @@
                                 <Picker
                                     Grid.Column="1"
                                     AutomationId="LiveLapPicker"
+                                    IsEnabled="{Binding HasLiveTrack}"
                                     FontSize="17"
                                     VerticalOptions="Center"
                                     HorizontalTextAlignment="End"

@@ -140,12 +140,39 @@ public class CoursePointNamesTests
     }
 
     [Fact]
-    public async Task Facilities_EmptyWhenTheyCantBeRead()
+    public async Task Facilities_NullWhenTheyCantBeRead()
     {
         QueueHandler handler = new() { WhenEmpty = HttpStatusCode.ServiceUnavailable };
         CoursePointNames names = new(new HttpClient(handler) { BaseAddress = new Uri("https://api.example.test/api/facilities/") });
 
-        Assert.Empty(await names.GetFacilitiesAsync(TestContext.Current.CancellationToken));
+        Assert.Null(await names.GetFacilitiesAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Facilities_NullWhenVeloTimeIsSlow()
+    {
+        QueueHandler handler = new();
+        handler.Then(() => throw new TaskCanceledException("timed out"));
+        CoursePointNames names = new(new HttpClient(handler) { BaseAddress = new Uri("https://api.example.test/api/facilities/") });
+
+        Assert.Null(await names.GetFacilitiesAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Refused_IsTriedAgainWithTheRidersToken()
+    {
+        QueueHandler handler = new();
+        handler.Then(Status(HttpStatusCode.Unauthorized)).Then(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent($$"""[{"id":"{{Lap250}}","name":"Sola Arena"}]"""),
+        });
+        CoursePointNames names = new(new HttpClient(handler) { BaseAddress = new Uri("https://api.example.test/api/facilities/") }, new FixedTokens());
+
+        IReadOnlyList<LiveFacility> facilities = await names.GetFacilitiesAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("Sola Arena", Assert.Single(facilities).Name);
+        Assert.Null(handler.Requests[0].Headers.Authorization);
+        Assert.Equal("Bearer token-1", handler.Requests[1].Headers.Authorization.ToString());
     }
 
     [Fact]

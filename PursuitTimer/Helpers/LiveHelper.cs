@@ -73,7 +73,7 @@ public static class LiveHelper
 
         VeloTimeAccount account = new(new VeloTimeSignIn(new VeloTimeSignInOptions(Issuer, ClientId, RedirectUri), http), tokens);
         LiveFeedClient client = new(statistics, account);
-        CoursePointNames points = new(facilities);
+        CoursePointNames points = new(facilities, account);
         LiveTiming timing = new(client, points);
         timing.TrackFound += (_, track) => SettingsStore.SaveTrack(track);
         return (account, client, timing, points);
