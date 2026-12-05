@@ -51,7 +51,13 @@ public static class MauiProgram
 #endif
         });
 
-        return builder.Build();
+        MauiApp app = builder.Build();
+        if (!string.IsNullOrEmpty(revenueCatKey))
+        {
+            // Handed over here rather than looked up later, so the store never misses it.
+            Helpers.LiveHelper.RevenueCat = app.Services.GetService<Plugin.RevenueCat.IRevenueCatManager>();
+        }
+        return app;
     }
 }
 

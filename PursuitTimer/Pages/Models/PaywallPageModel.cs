@@ -57,7 +57,10 @@ public partial class PaywallPageModel : ObservableObject
     {
         if (!_store.IsAvailable)
         {
-            Message = AppResources.PaywallUnavailable;
+            // The reason helps tell a missing key from a setup problem in test builds.
+            Message = LiveHelper.StoreProblem is { } problem
+                ? $"{AppResources.PaywallUnavailable} ({problem})"
+                : AppResources.PaywallUnavailable;
             return;
         }
 
