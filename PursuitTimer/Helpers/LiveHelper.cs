@@ -111,10 +111,7 @@ public static class LiveHelper
     /// (the REVENUECAT_GOOGLE_KEY or REVENUECAT_APPLE_KEY variable in the alpha workflow), or empty.
     /// A Debug build can take RevenueCat's Test Store key.
     /// </summary>
-    public static string RevenueCatKey { get; } = typeof(LiveHelper).Assembly
-        .GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
-        .OfType<System.Reflection.AssemblyMetadataAttribute>()
-        .FirstOrDefault(x => x.Key == "RevenueCatKey")?.Value?.Trim() ?? string.Empty;
+    public static string RevenueCatKey => BuildKeys.RevenueCat;
 
     internal static LiveSettingsStore SettingsStore { get; } = new(PreferencesStore.Default);
 

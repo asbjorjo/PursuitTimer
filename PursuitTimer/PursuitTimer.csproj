@@ -97,11 +97,21 @@
 	</ItemGroup>
 
 	<!-- RevenueCat's public SDK key for the store this build is for, such as -p:RevenueCatKey=goog_...
+	     Written into a generated class, so nothing has to find it by reflection at run time.
 	     Without it the build sells no subscriptions and live timing stays locked. -->
-	<ItemGroup Condition="'$(RevenueCatKey)' != ''">
-		<AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
-			<_Parameter1>RevenueCatKey</_Parameter1>
-			<_Parameter2>$(RevenueCatKey)</_Parameter2>
-		</AssemblyAttribute>
-	</ItemGroup>
+	<Target Name="WriteRevenueCatKey" BeforeTargets="CoreCompile">
+		<PropertyGroup>
+			<_RevenueCatKeyFile>$(IntermediateOutputPath)RevenueCatKey.g.cs</_RevenueCatKeyFile>
+			<_RevenueCatKeyValue>$([System.String]::Copy('$(RevenueCatKey)').Trim().Replace('"', ''))</_RevenueCatKeyValue>
+		</PropertyGroup>
+		<WriteLinesToFile
+			File="$(_RevenueCatKeyFile)"
+			Lines="namespace PursuitTimer.Helpers%3B;internal static class BuildKeys { public const string RevenueCat = &quot;$(_RevenueCatKeyValue)&quot;%3B }"
+			Overwrite="true"
+			WriteOnlyWhenDifferent="true" />
+		<ItemGroup>
+			<Compile Include="$(_RevenueCatKeyFile)" />
+			<FileWrites Include="$(_RevenueCatKeyFile)" />
+		</ItemGroup>
+	</Target>
 </Project>
