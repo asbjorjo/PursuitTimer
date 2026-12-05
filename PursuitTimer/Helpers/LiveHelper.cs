@@ -77,21 +77,41 @@ public static class LiveHelper
         }
 #endif
         // A build without RevenueCat's key for its store sells nothing.
-        Plugin.RevenueCat.IRevenueCatManager revenueCat = string.IsNullOrEmpty(RevenueCatKey)
-            ? null
-            : IPlatformApplication.Current?.Services.GetService(typeof(Plugin.RevenueCat.IRevenueCatManager)) as Plugin.RevenueCat.IRevenueCatManager;
-        return revenueCat is null ? new NoLiveStore() : new RevenueCatLiveStore(revenueCat);
+        Plugin.RevenueCat.IRevenueCatManager revenueCat = RevenueCat
+            ?? IPlatformApplication.Current?.Services.GetService(typeof(Plugin.RevenueCat.IRevenueCatManager)) as Plugin.RevenueCat.IRevenueCatManager;
+        if (string.IsNullOrEmpty(RevenueCatKey))
+        {
+            StoreProblem = "no RevenueCat key in this build";
+            return new NoLiveStore();
+        }
+        if (revenueCat is null)
+        {
+            StoreProblem = "RevenueCat isn't set up";
+            return new NoLiveStore();
+        }
+        try
+        {
+            return new RevenueCatLiveStore(revenueCat);
+        }
+        catch (Exception e)
+        {
+            StoreProblem = $"RevenueCat: {e.GetType().Name}: {e.Message}";
+            return new NoLiveStore();
+        }
     }
+
+    /// <summary>RevenueCat, set up by MauiProgram in a build with its key.</summary>
+    internal static Plugin.RevenueCat.IRevenueCatManager RevenueCat { get; set; }
+
+    /// <summary>Why nothing can be bought, for the paywall, or null when the store works.</summary>
+    public static string StoreProblem { get; private set; }
 
     /// <summary>
     /// RevenueCat's public SDK key for this build's store, from the RevenueCatKey build property
     /// (the REVENUECAT_GOOGLE_KEY or REVENUECAT_APPLE_KEY variable in the alpha workflow), or empty.
     /// A Debug build can take RevenueCat's Test Store key.
     /// </summary>
-    public static string RevenueCatKey { get; } = typeof(LiveHelper).Assembly
-        .GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
-        .OfType<System.Reflection.AssemblyMetadataAttribute>()
-        .FirstOrDefault(x => x.Key == "RevenueCatKey")?.Value?.Trim() ?? string.Empty;
+    public static string RevenueCatKey => BuildKeys.RevenueCat;
 
     internal static LiveSettingsStore SettingsStore { get; } = new(PreferencesStore.Default);
 
