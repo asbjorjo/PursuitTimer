@@ -69,6 +69,7 @@ public class LiveTests(AppFixture fixture) : AppTest(fixture)
             ScrollTo("LiveIntermediateSwitch");
             Assert.True(WaitFor(() => FindAll("LiveIntermediateSwitch").Count == 2, Timeout), $"Found {FindAll("LiveIntermediateSwitch").Count} intermediates");
             Assert.False(Exists("LiveNoTrackText"));
+            Assert.Contains("1", Find("LiveTracksStatus").Text);
             Find("CancelButton").Click();
             Find("TimingText");
         }

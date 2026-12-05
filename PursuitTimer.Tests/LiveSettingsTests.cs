@@ -140,22 +140,38 @@ public class CoursePointNamesTests
     }
 
     [Fact]
-    public async Task Facilities_NullWhenTheyCantBeRead()
+    public async Task Facilities_FailureSaysWhatWentWrong()
     {
         QueueHandler handler = new() { WhenEmpty = HttpStatusCode.ServiceUnavailable };
         CoursePointNames names = new(new HttpClient(handler) { BaseAddress = new Uri("https://api.example.test/api/facilities/") });
 
-        Assert.Null(await names.GetFacilitiesAsync(TestContext.Current.CancellationToken));
+        LiveFetchException e = await Assert.ThrowsAsync<LiveFetchException>(() => names.GetFacilitiesAsync(TestContext.Current.CancellationToken));
+
+        Assert.Equal("HTTP 503 ServiceUnavailable, https://api.example.test/api/facilities/facility", e.Message);
     }
 
     [Fact]
-    public async Task Facilities_NullWhenVeloTimeIsSlow()
+    public async Task Facilities_UnexpectedAnswerSaysWhat()
+    {
+        QueueHandler handler = new();
+        handler.Then(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"items":[]}""") });
+        CoursePointNames names = new(new HttpClient(handler) { BaseAddress = new Uri("https://api.example.test/api/facilities/") });
+
+        LiveFetchException e = await Assert.ThrowsAsync<LiveFetchException>(() => names.GetFacilitiesAsync(TestContext.Current.CancellationToken));
+
+        Assert.StartsWith("JsonException: ", e.Message);
+    }
+
+    [Fact]
+    public async Task Facilities_SlowAnswerSaysSo()
     {
         QueueHandler handler = new();
         handler.Then(() => throw new TaskCanceledException("timed out"));
         CoursePointNames names = new(new HttpClient(handler) { BaseAddress = new Uri("https://api.example.test/api/facilities/") });
 
-        Assert.Null(await names.GetFacilitiesAsync(TestContext.Current.CancellationToken));
+        LiveFetchException e = await Assert.ThrowsAsync<LiveFetchException>(() => names.GetFacilitiesAsync(TestContext.Current.CancellationToken));
+
+        Assert.StartsWith("No answer in time", e.Message);
     }
 
     [Fact]
@@ -210,6 +226,7 @@ public class CoursePointNamesTests
         CoursePointNames names = new(new HttpClient(handler) { BaseAddress = new Uri("https://api.example.test/api/facilities/") });
 
         Assert.Null(await names.GetTrackAsync(Lap250, TestContext.Current.CancellationToken));
+        Assert.StartsWith("HTTP 503", names.LastTrackFailure);
     }
 
     private static HttpResponseMessage Point(Guid id, string name) => new(HttpStatusCode.OK)

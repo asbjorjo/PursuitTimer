@@ -717,7 +717,43 @@ namespace PursuitTimer.Resources.Strings {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Fikk ikke hentet banens tidspunkter. Prøv igjen.
+        ///   Looks up a localized string similar to Henter baner fra VeloTime ….
+        /// </summary>
+        public static string LiveTracksLoading {
+            get {
+                return ResourceManager.GetString("LiveTracksLoading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to VeloTime har ingen baner..
+        /// </summary>
+        public static string LiveTracksNone {
+            get {
+                return ResourceManager.GetString("LiveTracksNone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} baner fra VeloTime..
+        /// </summary>
+        public static string LiveTracksFound {
+            get {
+                return ResourceManager.GetString("LiveTracksFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fikk ikke hentet banene fra VeloTime: {0}. Åpne Bane for å prøve igjen..
+        /// </summary>
+        public static string LiveTracksFailed {
+            get {
+                return ResourceManager.GetString("LiveTracksFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fikk ikke hentet banens tidspunkter: {0}. Velg banen igjen for å prøve på nytt..
         /// </summary>
         public static string LiveTrackFailed {
             get {
@@ -726,11 +762,20 @@ namespace PursuitTimer.Resources.Strings {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Fikk ikke hentet banene fra VeloTime. Åpne Bane for å prøve igjen.
+        ///   Looks up a localized string similar to Banen har ingen tidspunkter i VeloTime..
         /// </summary>
-        public static string LiveTracksFailed {
+        public static string LiveTrackNoPoints {
             get {
-                return ResourceManager.GetString("LiveTracksFailed", resourceCulture);
+                return ResourceManager.GetString("LiveTrackNoPoints", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} tidspunkter på banen..
+        /// </summary>
+        public static string LiveTrackPoints {
+            get {
+                return ResourceManager.GetString("LiveTrackPoints", resourceCulture);
             }
         }
         
