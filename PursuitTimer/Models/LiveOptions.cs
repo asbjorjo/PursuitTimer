@@ -8,8 +8,19 @@ public record LiveRiderOption(Guid? Id, string Name)
     public override string ToString() => Name;
 }
 
-/// <summary>Which passings become splits, with its label.</summary>
-public record LiveSplitOption(LiveSplitChoice Choice, string Label)
+/// <summary>A timing point that can trigger laps; no id is the green line, found by its name.</summary>
+public record LiveLapOption(Guid? Id, string Label)
 {
     public override string ToString() => Label;
+}
+
+/// <summary>A timing point on the track, shown or not as an intermediate.</summary>
+public partial class LiveIntermediateOption(Guid id, string name, bool shown) : ObservableObject
+{
+    public Guid Id { get; } = id;
+
+    public string Name { get; } = name;
+
+    [ObservableProperty]
+    public partial bool Shown { get; set; } = shown;
 }

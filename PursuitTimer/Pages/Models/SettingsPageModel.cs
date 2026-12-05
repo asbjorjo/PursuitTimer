@@ -162,15 +162,68 @@ public partial class SettingsPageModel : ObservableObject
     [ObservableProperty]
     public partial LiveRiderOption SelectedLiveRider { get; set; }
 
-    public List<LiveSplitOption> LiveSplitOptions { get; } =
-    [
-        new(LiveSplitChoice.PursuitLines, AppResources.LiveSplitPursuitLines),
-        new(LiveSplitChoice.GreenLineLaps, AppResources.LiveSplitGreenLineLaps),
-        new(LiveSplitChoice.EveryPoint, AppResources.LiveSplitEveryPoint),
-    ];
+    /// <summary>The green line, then the points of the track last ridden with live timing.</summary>
+    public ObservableCollection<LiveLapOption> LiveLapPoints { get; } = [];
 
     [ObservableProperty]
-    public partial LiveSplitOption SelectedLiveSplit { get; set; }
+    public partial LiveLapOption SelectedLiveLap { get; set; }
+
+    /// <summary>The track's points other than the lap point, each shown or hidden as an intermediate.</summary>
+    public ObservableCollection<LiveIntermediateOption> LiveIntermediates { get; } = [];
+
+    /// <summary>A live session has shown which timing points the track has.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNoLiveTrack))]
+    public partial bool HasLiveTrack { get; set; }
+
+    public bool HasNoLiveTrack => !HasLiveTrack;
+
+    private LiveTrack _liveTrack;
+    private readonly Dictionary<Guid, bool> _shownPoints = [];
+
+    private void LoadLiveTrack(LiveSettings settings)
+    {
+        _liveTrack = LiveHelper.GetTrack();
+        HasLiveTrack = _liveTrack is { Points.Count: > 0 };
+        _shownPoints.Clear();
+
+        LiveLapPoints.Clear();
+        LiveLapPoints.Add(new LiveLapOption(null, AppResources.LiveLapGreenLine));
+        foreach (LiveTrackPoint point in _liveTrack?.Points ?? [])
+        {
+            LiveLapPoints.Add(new LiveLapOption(point.Id, point.Name));
+            _shownPoints[point.Id] = !settings.HiddenPoints.Contains(point.Id);
+        }
+
+        SelectedLiveLap = LiveLapPoints.FirstOrDefault(x => x.Id == settings.LapPoint) ?? LiveLapPoints[0];
+        ShowIntermediates();
+    }
+
+    partial void OnSelectedLiveLapChanged(LiveLapOption value) => ShowIntermediates();
+
+    /// <summary>Lists the track's points, leaving out the one that triggers laps.</summary>
+    private void ShowIntermediates()
+    {
+        foreach (LiveIntermediateOption option in LiveIntermediates) _shownPoints[option.Id] = option.Shown;
+        LiveIntermediates.Clear();
+
+        Guid? lap = SelectedLiveLap?.Id;
+        foreach (LiveTrackPoint point in _liveTrack?.Points ?? [])
+        {
+            if (point.Id == lap) continue;
+            if (lap is null && LiveSplitPoints.IsGreen(point.Name)) continue;
+            LiveIntermediates.Add(new LiveIntermediateOption(point.Id, point.Name, _shownPoints.GetValueOrDefault(point.Id, true)));
+        }
+    }
+
+    /// <summary>Hidden points of this track as chosen, and those of other tracks as they were.</summary>
+    private HashSet<Guid> HiddenLivePoints()
+    {
+        foreach (LiveIntermediateOption option in LiveIntermediates) _shownPoints[option.Id] = option.Shown;
+        HashSet<Guid> hidden = [.. _liveSettings.HiddenPoints.Where(x => !_shownPoints.ContainsKey(x))];
+        hidden.UnionWith(_shownPoints.Where(x => !x.Value).Select(x => x.Key));
+        return hidden;
+    }
 
     [RelayCommand]
     public async Task SignIn()
@@ -264,7 +317,7 @@ public partial class SettingsPageModel : ObservableObject
         _liveSettings = LiveHelper.GetSettings();
         LiveEnabled = _liveSettings.Enabled;
         LiveMessage = string.Empty;
-        SelectedLiveSplit = LiveSplitOptions.FirstOrDefault(x => x.Choice == _liveSettings.Splits) ?? LiveSplitOptions[0];
+        LoadLiveTrack(_liveSettings);
         SelectedLiveRider = null;
         _ = LoadLiveAccountAsync(_liveSettings);
     }
@@ -305,7 +358,8 @@ public partial class SettingsPageModel : ObservableObject
             LiveEnabled,
             SelectedLiveRider?.Id,
             SelectedLiveRider?.Id is null ? null : SelectedLiveRider.Name,
-            SelectedLiveSplit?.Choice ?? LiveSplitChoice.PursuitLines);
+            SelectedLiveLap?.Id,
+            HiddenLivePoints());
         if (live != LiveHelper.GetSettings())
         {
             LiveHelper.SaveSettings(live);

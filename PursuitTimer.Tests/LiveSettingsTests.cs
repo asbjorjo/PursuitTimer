@@ -11,7 +11,7 @@ namespace PursuitTimer.Tests;
 public class LiveSettingsTests
 {
     [Fact]
-    public void Default_IsOffForMeWithPursuitLines()
+    public void Default_IsOffForMeWithLapsAtTheGreenLine()
     {
         LiveSettings settings = new LiveSettingsStore(new MemoryStore()).Get();
 
@@ -22,7 +22,7 @@ public class LiveSettingsTests
     public void Saved_IsReadBack()
     {
         LiveSettingsStore store = new(new MemoryStore());
-        LiveSettings saved = new(true, OtherRider, "Kari", LiveSplitChoice.GreenLineLaps);
+        LiveSettings saved = new(true, OtherRider, "Kari", Red, new HashSet<Guid> { Start200, Green });
 
         store.Save(saved);
 
@@ -33,20 +33,37 @@ public class LiveSettingsTests
     public void BackToMe_ForgetsTheRiderName()
     {
         LiveSettingsStore store = new(new MemoryStore());
-        store.Save(new LiveSettings(true, OtherRider, "Kari", LiveSplitChoice.EveryPoint));
+        store.Save(new LiveSettings(true, OtherRider, "Kari", Red, null));
 
-        store.Save(new LiveSettings(true, null, "Kari", LiveSplitChoice.EveryPoint));
+        store.Save(new LiveSettings(true, null, "Kari", Red, null));
 
-        Assert.Equal(new LiveSettings(true, null, null, LiveSplitChoice.EveryPoint), store.Get());
+        Assert.Equal(new LiveSettings(true, null, null, Red, null), store.Get());
     }
 
     [Fact]
-    public void UnknownChoice_FallsBackToPursuitLines()
+    public void BrokenValues_AreLeftOut()
     {
         MemoryStore memory = new();
-        memory.Set(LiveSettingsStore.KeySplits, "Sideways");
+        memory.Set(LiveSettingsStore.KeyLapPoint, "Sideways");
+        memory.Set(LiveSettingsStore.KeyHiddenPoints, $"x,{Red},");
 
-        Assert.Equal(LiveSplitChoice.PursuitLines, new LiveSettingsStore(memory).Get().Splits);
+        LiveSettings settings = new LiveSettingsStore(memory).Get();
+
+        Assert.Null(settings.LapPoint);
+        Assert.Equal([Red], settings.HiddenPoints);
+    }
+
+    [Fact]
+    public void Track_IsReadBack()
+    {
+        LiveSettingsStore store = new(new MemoryStore());
+        Assert.Null(store.GetTrack());
+
+        store.SaveTrack(new LiveTrack(Lap250, [new LiveTrackPoint(Green, "Green line"), new LiveTrackPoint(Red, "Red line")]));
+
+        LiveTrack track = store.GetTrack();
+        Assert.Equal(Lap250, track.FacilityId);
+        Assert.Equal(["Green line", "Red line"], track.Points.Select(x => x.Name));
     }
 
     [Theory]
@@ -75,28 +92,74 @@ public class LiveSettingsTests
         [Start200] = "200m start",
     };
 
+    private static LiveSettings Choosing(Guid? lap, params Guid[] hidden) => new(true, null, null, lap, hidden.ToHashSet());
+
     [Fact]
-    public void PursuitLines_AreGreenAndRed()
+    public void ByDefault_TheGreenLineGivesLaps()
     {
-        Assert.Equal(new LiveSplitSource.Points(new HashSet<Guid> { Green, Red }), LiveSplitPoints.Resolve(LiveSplitChoice.PursuitLines, Names));
+        Assert.Equal(new LiveSplitSource.Points(new HashSet<Guid> { Green }), LiveSplitPoints.Resolve(Choosing(null), Names));
     }
 
     [Fact]
-    public void GreenLineLaps_AreGreenOnly()
+    public void ChosenPoint_GivesLapsAndHiddenPointsCarryOver()
     {
-        Assert.Equal(new LiveSplitSource.Points(new HashSet<Guid> { Green }), LiveSplitPoints.Resolve(LiveSplitChoice.GreenLineLaps, Names));
+        Assert.Equal(new LiveSplitSource.Points(new HashSet<Guid> { Start200 }, new HashSet<Guid> { Green }),
+            LiveSplitPoints.Resolve(Choosing(Start200, Green), Names));
+        Assert.Equal(new LiveSplitSource.Points(new HashSet<Guid> { Red }), LiveSplitPoints.Resolve(Choosing(Red), new Dictionary<Guid, string>()));
     }
 
     [Fact]
-    public void WithoutColouredNames_EveryPointIsUsed()
+    public void ChosenPointOfAnotherTrack_FallsBackToTheGreenLine()
     {
-        Assert.Equal(LiveSplitSource.EveryPoint, LiveSplitPoints.Resolve(LiveSplitChoice.PursuitLines, new Dictionary<Guid, string> { [Start200] = "200m start" }));
-        Assert.Equal(LiveSplitSource.EveryPoint, LiveSplitPoints.Resolve(LiveSplitChoice.EveryPoint, Names));
+        Assert.Equal(new LiveSplitSource.Points(new HashSet<Guid> { Green }), LiveSplitPoints.Resolve(Choosing(Lap250), Names));
+    }
+
+    [Fact]
+    public void WithoutColouredNames_TheFirstPointPassedIsUsed()
+    {
+        Assert.Equal(LiveSplitSource.Points.FirstPassed, LiveSplitPoints.Resolve(Choosing(null), new Dictionary<Guid, string> { [Start200] = "200m start" }));
     }
 }
 
 public class CoursePointNamesTests
 {
+    [Fact]
+    public async Task Track_ListsLayoutPointsInOrder()
+    {
+        QueueHandler handler = new();
+        handler.Then(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent($$$"""
+                [
+                  {"id":"{{{Guid.NewGuid()}}}","facilityId":"{{{Lap250}}}","inUse":false,"segments":[
+                    {"order":0,"start":{"id":"{{{OtherRider}}}","name":"Old"},"end":{"id":"{{{Green}}}","name":"Green line"}}]},
+                  {"id":"{{{Guid.NewGuid()}}}","facilityId":"{{{Lap250}}}","inUse":true,"segments":[
+                    {"order":1,"start":{"id":"{{{Red}}}","name":"Red line"},"end":{"id":"{{{Start200}}}","name":"200m start"}},
+                    {"order":0,"start":{"id":"{{{Green}}}","name":"Green line"},"end":{"id":"{{{Red}}}","name":"Red line"}},
+                    {"order":2,"start":{"id":"{{{Start200}}}","name":"200m start"},"end":{"id":"{{{Green}}}","name":"Green line"}}]}
+                ]
+                """),
+        });
+        CoursePointNames names = new(new HttpClient(handler) { BaseAddress = new Uri("https://api.example.test/api/facilities/") });
+
+        LiveTrack track = await names.GetTrackAsync(Lap250, TestContext.Current.CancellationToken);
+
+        Assert.Equal($"/api/facilities/facility/{Lap250}/layouts", handler.Requests[0].RequestUri.PathAndQuery);
+        Assert.Equal([Green, Red, Start200, OtherRider], track.Points.Select(x => x.Id));
+        // The names are known from the layout, without asking for each point.
+        Assert.Equal("Red line", (await names.GetAsync([Red], TestContext.Current.CancellationToken))[Red]);
+        Assert.Single(handler.Requests);
+    }
+
+    [Fact]
+    public async Task Track_NullWhenItCantBeRead()
+    {
+        QueueHandler handler = new() { WhenEmpty = HttpStatusCode.ServiceUnavailable };
+        CoursePointNames names = new(new HttpClient(handler) { BaseAddress = new Uri("https://api.example.test/api/facilities/") });
+
+        Assert.Null(await names.GetTrackAsync(Lap250, TestContext.Current.CancellationToken));
+    }
+
     private static HttpResponseMessage Point(Guid id, string name) => new(HttpStatusCode.OK)
     {
         Content = new StringContent($$"""{"id":"{{id}}","name":"{{name}}","timingPointId":null}"""),
@@ -132,40 +195,134 @@ public class CoursePointNamesTests
 
 public class LiveTimingTests
 {
-    [Fact]
-    public async Task PursuitSession_ShowsHalfLapsOnceLinesAreNamed()
+    private static HttpResponseMessage Named(Guid id, string name) =>
+        new(HttpStatusCode.OK) { Content = new StringContent($$"""{"id":"{{id}}","name":"{{name}}"}""") };
+
+    private static HttpResponseMessage Snapshot(double latestSeconds) => new(HttpStatusCode.OK)
     {
-        QueueHandler api = new();
-        api.Then(Stream([SessionEvent(Summary()), .. PursuitSamples(0, 9, 12, 17.5, 26.6).Select(SampleEvent)]));
+        Content = new StringContent(System.Text.Json.JsonSerializer.Serialize(
+            new LiveSnapshot(Summary(), [], [], T0.AddSeconds(latestSeconds)), Json)),
+    };
+
+    private static LiveTiming Live(QueueHandler api)
+    {
         QueueHandler facilities = new();
-        facilities
-            .Then(() => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($$"""{"id":"{{Green}}","name":"Grønn"}""") })
-            .Then(() => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($$"""{"id":"{{Red}}","name":"Rød"}""") })
-            .Then(() => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($$"""{"id":"{{Start200}}","name":"200 m"}""") });
+        facilities.Then(() => Named(Green, "Grønn")).Then(() => Named(Red, "Rød")).Then(() => Named(Start200, "200 m"));
         facilities.WhenEmpty = HttpStatusCode.NotFound;
 
+        return new(
+            new LiveFeedClient(new HttpClient(api) { BaseAddress = new Uri("https://api.example.test/api/statistics/") }, new FixedTokens()),
+            new CoursePointNames(new HttpClient(facilities) { BaseAddress = new Uri("https://api.example.test/api/facilities/") }),
+            new FakeTimeProvider(T0));
+    }
+
+    /// <summary>Runs until an update matches, then stops; returns every update.</summary>
+    private static async Task<List<LiveTimingUpdate>> RunUntil(LiveTiming live, Func<LiveTimingUpdate, bool> done, bool resume = false, LiveSettings settings = null)
+    {
+        List<LiveTimingUpdate> updates = [];
+        TaskCompletionSource seen = new();
+        live.Updated += (_, update) =>
+        {
+            lock (updates) updates.Add(update);
+            if (done(update)) seen.TrySetResult();
+        };
+        using CancellationTokenSource cancel = new();
+
+        Task<LiveFeedStatus> run = live.RunAsync(settings ?? new LiveSettings(true, null, null, null, null), () => new TimingTarget(), resume, cancel.Token);
+        await seen.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        cancel.Cancel();
+        await run.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        lock (updates) return [.. updates];
+    }
+
+    [Fact]
+    public async Task GreenLine_GivesLapsAndRedShowsTheTimeSinceGreen()
+    {
+        QueueHandler api = new();
+        api.Then(Status(HttpStatusCode.NoContent))
+            .Then(Stream([SessionEvent(Summary()), .. PursuitSamples(0, 9, 12, 17.5, 26.6).Select(SampleEvent)]));
+
+        List<LiveTimingUpdate> updates = await RunUntil(Live(api), x => x.Intermediate?.CoursePointId == Red && x.Session.Splits.Count == 1);
+
+        // green 0, red 9, 200 m 12, green 17.5, red 26.6: one lap, then red 9.1 s into the next.
+        LiveTimingUpdate last = updates.Last(x => x.Intermediate?.CoursePointId == Red && x.Session.Splits.Count == 1);
+        Assert.Equal(17.5, Math.Round(Assert.Single(last.Session.Splits).Split.TotalSeconds, 3));
+        Assert.Equal(9.1, Math.Round(last.Intermediate.SinceLap.TotalSeconds, 3));
+        Assert.Equal(T0.UtcDateTime.AddSeconds(26.6), last.Intermediate.Time);
+        Assert.DoesNotContain(updates, x => x.NewSession);
+        Assert.EndsWith("/me/live/session", api.Requests[0].RequestUri.AbsolutePath);
+    }
+
+    [Fact]
+    public async Task Starting_DoesNotReplayEarlierPassings()
+    {
+        QueueHandler api = new();
+        api.Then(Snapshot(12))
+            .Then(Stream([SessionEvent(Summary()), .. PursuitSamples(0, 9, 12, 17.5, 26.6, 30, 35.2).Select(SampleEvent)]));
+
+        List<LiveTimingUpdate> updates = await RunUntil(Live(api), x => x.Session.Splits.Count == 1 && x.Intermediate is null);
+
+        // Up to 12 s happened before live timing started: the session starts at green 17.5.
+        LiveTimingUpdate last = updates.Last(x => x.Session.Splits.Count == 1);
+        Assert.Equal(T0.UtcDateTime.AddSeconds(17.5), last.Session.StartTime);
+        Assert.Equal(17.7, Math.Round(Assert.Single(last.Session.Splits).Split.TotalSeconds, 3));
+        Assert.DoesNotContain(updates, x => x.Session.Splits.Count > 1);
+    }
+
+    [Fact]
+    public async Task Resuming_KeepsTheStart()
+    {
+        QueueHandler api = new();
+        LiveTiming live = Live(api);
+        api.Then(Snapshot(12)).Then(Stream([SessionEvent(Summary()), .. PursuitSamples(0, 9, 12, 17.5).Select(SampleEvent)]));
+        await RunUntil(live, x => x.Session.IsRunning);
+
+        // Back from the background: no new snapshot, and the start at 12 s still counts.
+        api.Then(Stream([SessionEvent(Summary()), .. PursuitSamples(0, 9, 12, 17.5, 26.6, 30, 35.2).Select(SampleEvent)]));
+        List<LiveTimingUpdate> updates = await RunUntil(live, x => x.Session.Splits.Count == 1 && x.Intermediate is null, resume: true);
+
+        Assert.Equal(17.7, Math.Round(updates.Last().Session.Splits[0].Split.TotalSeconds, 3));
+        Assert.Equal(3, api.Requests.Count);
+    }
+
+    private sealed class PathHandler(Dictionary<string, string> bodies) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(bodies.TryGetValue(request.RequestUri.AbsolutePath, out string body)
+                ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) }
+                : new HttpResponseMessage(HttpStatusCode.NotFound));
+    }
+
+    [Fact]
+    public async Task ChosenLapPoint_FromTheTrackLayout()
+    {
+        QueueHandler api = new();
+        LiveSessionSummary session = Summary() with { FacilityId = Lap250 };
+        api.Then(Status(HttpStatusCode.NoContent))
+            .Then(Stream([SessionEvent(session), .. PursuitSamples(0, 9, 12, 17.5, 26.6, 30, 35.2).Select(SampleEvent)]));
+        PathHandler facilities = new(new()
+        {
+            [$"/api/facilities/facility/{Lap250}/layouts"] = $$$"""
+                [{"inUse":true,"segments":[
+                  {"order":0,"start":{"id":"{{{Green}}}","name":"Green line"},"end":{"id":"{{{Red}}}","name":"Red line"}},
+                  {"order":1,"start":{"id":"{{{Red}}}","name":"Red line"},"end":{"id":"{{{Start200}}}","name":"200 m"}}]}]
+                """,
+        });
         LiveTiming live = new(
             new LiveFeedClient(new HttpClient(api) { BaseAddress = new Uri("https://api.example.test/api/statistics/") }, new FixedTokens()),
             new CoursePointNames(new HttpClient(facilities) { BaseAddress = new Uri("https://api.example.test/api/facilities/") }),
             new FakeTimeProvider(T0));
-        List<LiveTimingUpdate> updates = [];
-        TaskCompletionSource named = new();
-        live.Updated += (_, update) =>
-        {
-            lock (updates) updates.Add(update);
-            if (update.Session.Splits.Count == 3) named.TrySetResult();
-        };
-        using CancellationTokenSource cancel = new();
+        LiveTrack found = null;
+        live.TrackFound += (_, track) => found = track;
 
-        Task<LiveFeedStatus> run = live.RunAsync(new LiveSettings(true, null, null, LiveSplitChoice.PursuitLines), () => new TimingTarget(), cancel.Token);
-        await named.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-        cancel.Cancel();
-        await run.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        // Laps at the red line; the 200 m start is hidden.
+        List<LiveTimingUpdate> updates = await RunUntil(live, x => x.Intermediate?.CoursePointId == Green && found is not null,
+            settings: new LiveSettings(true, null, null, Red, new HashSet<Guid> { Start200 }));
 
-        LiveTimingUpdate last;
-        lock (updates) last = updates.Last(x => x.Session.Splits.Count == 3);
-        // Half laps: green 0, red 9, green 17.5, red 26.6.
-        Assert.Equal([9, 8.5, 9.1], last.Session.Splits.Select(x => Math.Round(x.Split.TotalSeconds, 3)));
-        Assert.DoesNotContain(updates, x => x.NewSession);
+        LiveTimingUpdate last = updates.Last();
+        Assert.Equal(17.6, Math.Round(Assert.Single(last.Session.Splits).Split.TotalSeconds, 3));
+        Assert.Equal(8.6, Math.Round(last.Intermediate.SinceLap.TotalSeconds, 3));
+        Assert.Equal([Green, Red, Start200], found.Points.Select(x => x.Id));
+        Assert.Equal(Lap250, found.FacilityId);
     }
 }

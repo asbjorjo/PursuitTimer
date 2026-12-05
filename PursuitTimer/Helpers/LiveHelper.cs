@@ -44,6 +44,9 @@ public static class LiveHelper
 
     public static void SaveSettings(LiveSettings value) => SettingsStore.Save(value);
 
+    /// <summary>The timing points of the track last ridden with live timing, or null.</summary>
+    public static LiveTrack GetTrack() => SettingsStore.GetTrack();
+
     private static (VeloTimeAccount, LiveFeedClient, LiveTiming) Create()
     {
         HttpMessageHandler handler = new SocketsHttpHandler();
@@ -65,7 +68,9 @@ public static class LiveHelper
 
         VeloTimeAccount account = new(new VeloTimeSignIn(new VeloTimeSignInOptions(Issuer, ClientId, RedirectUri), http), tokens);
         LiveFeedClient client = new(statistics, account);
-        return (account, client, new LiveTiming(client, new CoursePointNames(facilities)));
+        LiveTiming timing = new(client, new CoursePointNames(facilities));
+        timing.TrackFound += (_, track) => SettingsStore.SaveTrack(track);
+        return (account, client, timing);
     }
 
     /// <summary>

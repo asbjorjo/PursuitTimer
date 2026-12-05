@@ -300,18 +300,6 @@
   <data name="LiveRiderMe" xml:space="preserve">
     <value>Me</value>
   </data>
-  <data name="LiveSplits" xml:space="preserve">
-    <value>Splits</value>
-  </data>
-  <data name="LiveSplitPursuitLines" xml:space="preserve">
-    <value>Green and red line</value>
-  </data>
-  <data name="LiveSplitGreenLineLaps" xml:space="preserve">
-    <value>Laps at the green line</value>
-  </data>
-  <data name="LiveSplitEveryPoint" xml:space="preserve">
-    <value>Every timing point</value>
-  </data>
   <data name="LiveHint" xml:space="preserve">
     <value>Splits come from the track's timing loops instead of taps. Coaches can follow riders who invited them on VeloTime.</value>
   </data>
@@ -335,5 +323,17 @@
   </data>
   <data name="LiveStopped" xml:space="preserve">
     <value>Live · paused</value>
+  </data>
+  <data name="LiveLapPoint" xml:space="preserve">
+    <value>Lap point</value>
+  </data>
+  <data name="LiveLapGreenLine" xml:space="preserve">
+    <value>Green line</value>
+  </data>
+  <data name="LiveIntermediates" xml:space="preserve">
+    <value>Intermediates</value>
+  </data>
+  <data name="LiveNoTrack" xml:space="preserve">
+    <value>The track's timing points can be chosen here after your first session with live timing. Until then the green line gives laps, and every other point shows intermediates.</value>
   </data>
 </root>
