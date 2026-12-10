@@ -5,7 +5,8 @@ name: PR Build
 
 on:
   pull_request:
-    branches: [ master ]
+    # Feature branches collect stacked pull requests before they go to master.
+    branches: [ master, 'feature/**' ]
     paths-ignore:
       - '**/*.md'
       - '**/*.gitignore'

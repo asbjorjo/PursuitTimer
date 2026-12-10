@@ -92,6 +92,9 @@ internal sealed class QueueHandler : HttpMessageHandler
 
     public List<HttpRequestMessage> Requests { get; } = [];
 
+    /// <summary>Request bodies, read when sent, since the caller disposes the content.</summary>
+    public List<string> Bodies { get; } = [];
+
     /// <summary>Answered once the queue is empty.</summary>
     public HttpStatusCode WhenEmpty { get; set; } = HttpStatusCode.Forbidden;
 
@@ -107,11 +110,11 @@ internal sealed class QueueHandler : HttpMessageHandler
         return this;
     }
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         Requests.Add(request);
-        HttpResponseMessage response = _responses.Count > 0 ? _responses.Dequeue()() : new HttpResponseMessage(WhenEmpty);
-        return Task.FromResult(response);
+        Bodies.Add(request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken));
+        return _responses.Count > 0 ? _responses.Dequeue()() : new HttpResponseMessage(WhenEmpty);
     }
 }
 

@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:strings="clr-namespace:PursuitTimer.Resources.Strings"
              xmlns:pageModels="clr-namespace:PursuitTimer.Pages.Models"
+             xmlns:models="clr-namespace:PursuitTimer.Models"
              xmlns:controls="clr-namespace:PursuitTimer.Controls"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              x:Class="PursuitTimer.Pages.SettingsPage"
@@ -16,6 +17,7 @@
 
     <ContentPage.Resources>
         <toolkit:InvertedBoolConverter x:Key="InvertedBool"/>
+        <toolkit:IsStringNotNullOrEmptyConverter x:Key="IsStringNotNullOrEmptyConverter"/>
 
         <!-- Section heading above each card, e.g. TARGET. -->
         <Style x:Key="SectionHeader" TargetType="Label">
@@ -240,6 +242,149 @@
                     </Grid>
                 </Border>
                 <Label Style="{StaticResource Hint}" Text="{x:Static strings:AppResources.KeepHistoryHint}"/>
+
+                <!-- Live timing from VeloTime -->
+                <Label Style="{StaticResource SectionHeader}" Text="{x:Static strings:AppResources.SectionLive}"/>
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout>
+                        <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="52">
+                            <Label Style="{StaticResource RowLabel}" Text="{x:Static strings:AppResources.LiveTiming}"/>
+                            <Switch
+                                Grid.Column="1"
+                                AutomationId="LiveSwitch"
+                                VerticalOptions="Center"
+                                IsToggled="{Binding LiveEnabled}"/>
+                        </Grid>
+                        <BoxView Style="{StaticResource Divider}"/>
+                        <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="52">
+                            <Label Style="{StaticResource RowLabel}" Text="{x:Static strings:AppResources.Subscription}"/>
+                            <Label
+                                Grid.Column="1"
+                                AutomationId="LiveSubscriptionText"
+                                FontSize="17"
+                                VerticalOptions="Center"
+                                Text="{Binding SubscriptionText}"/>
+                        </Grid>
+                        <HorizontalStackLayout Spacing="16" Margin="0,0,0,8">
+                            <Button
+                                AutomationId="LiveSubscribeButton"
+                                Style="{StaticResource TextButton}"
+                                IsVisible="{Binding CanSubscribe}"
+                                Text="{x:Static strings:AppResources.SubscriptionChoose}"
+                                Command="{Binding SubscribeCommand}"/>
+                            <Button
+                                AutomationId="LiveManageSubscriptionButton"
+                                Style="{StaticResource TextButton}"
+                                IsVisible="{Binding CanManageSubscription}"
+                                Text="{x:Static strings:AppResources.SubscriptionManage}"
+                                Command="{Binding ManageSubscriptionCommand}"/>
+                        </HorizontalStackLayout>
+                        <VerticalStackLayout IsVisible="{Binding LiveEnabled}">
+                            <BoxView Style="{StaticResource Divider}"/>
+                            <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="52" IsVisible="{Binding IsSignedOut}">
+                                <Label Style="{StaticResource RowLabel}" Text="{x:Static strings:AppResources.LiveSignInPrompt}"/>
+                                <Button
+                                    Grid.Column="1"
+                                    AutomationId="LiveSignInButton"
+                                    VerticalOptions="Center"
+                                    CornerRadius="18"
+                                    Padding="16,6"
+                                    Text="{x:Static strings:AppResources.LiveSignIn}"
+                                    Command="{Binding SignInCommand}"/>
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="52" IsVisible="{Binding IsSignedIn}">
+                                <Label Style="{StaticResource RowLabel}" AutomationId="LiveSignedInText" Text="{Binding SignedInText}" LineBreakMode="TailTruncation"/>
+                                <Button
+                                    Grid.Column="1"
+                                    AutomationId="LiveSignOutButton"
+                                    Style="{StaticResource TextButton}"
+                                    VerticalOptions="Center"
+                                    Text="{x:Static strings:AppResources.LiveSignOut}"
+                                    Command="{Binding SignOutCommand}"/>
+                            </Grid>
+                            <Label
+                                FontSize="13"
+                                TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}"
+                                Text="{Binding LiveMessage}"
+                                IsVisible="{Binding HasLiveMessage}"/>
+                            <BoxView Style="{StaticResource Divider}"/>
+                            <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="52">
+                                <Label Style="{StaticResource RowLabel}" Text="{x:Static strings:AppResources.LiveRider}"/>
+                                <Picker
+                                    Grid.Column="1"
+                                    AutomationId="LiveRiderPicker"
+                                    FontSize="17"
+                                    VerticalOptions="Center"
+                                    HorizontalTextAlignment="End"
+                                    TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                                    ItemsSource="{Binding LiveRiders}"
+                                    SelectedItem="{Binding SelectedLiveRider}"/>
+                            </Grid>
+                            <BoxView Style="{StaticResource Divider}"/>
+                            <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="52">
+                                <Label Style="{StaticResource RowLabel}" Text="{x:Static strings:AppResources.LiveTrack}"/>
+                                <Picker
+                                    Grid.Column="1"
+                                    AutomationId="LiveTrackPicker"
+                                    Focused="OnTrackPickerFocused"
+                                    FontSize="17"
+                                    VerticalOptions="Center"
+                                    HorizontalTextAlignment="End"
+                                    Title="{x:Static strings:AppResources.LiveTrack}"
+                                    TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                                    ItemsSource="{Binding LiveFacilities}"
+                                    SelectedItem="{Binding SelectedLiveFacility}"/>
+                            </Grid>
+                            <Label
+                                FontSize="13"
+                                AutomationId="LiveTracksStatus"
+                                Margin="0,0,0,8"
+                                TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}"
+                                Text="{Binding LiveTracksStatus}"
+                                IsVisible="{Binding LiveTracksStatus, Converter={StaticResource IsStringNotNullOrEmptyConverter}}"/>
+                            <BoxView Style="{StaticResource Divider}"/>
+                            <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="52">
+                                <Label Style="{StaticResource RowLabel}" Text="{x:Static strings:AppResources.LiveLapPoint}"/>
+                                <Picker
+                                    Grid.Column="1"
+                                    AutomationId="LiveLapPicker"
+                                    IsEnabled="{Binding HasLiveTrack}"
+                                    FontSize="17"
+                                    VerticalOptions="Center"
+                                    HorizontalTextAlignment="End"
+                                    TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                                    ItemsSource="{Binding LiveLapPoints}"
+                                    SelectedItem="{Binding SelectedLiveLap}"/>
+                            </Grid>
+                            <BoxView Style="{StaticResource Divider}" IsVisible="{Binding HasLiveTrack}"/>
+                            <Label
+                                Style="{StaticResource RowLabel}"
+                                Margin="0,12,0,4"
+                                IsVisible="{Binding HasLiveTrack}"
+                                Text="{x:Static strings:AppResources.LiveIntermediates}"/>
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding LiveIntermediates}" IsVisible="{Binding HasLiveTrack}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="models:LiveIntermediateOption">
+                                        <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="44">
+                                            <Label Style="{StaticResource RowLabel}" Text="{Binding Name}" LineBreakMode="TailTruncation"/>
+                                            <Switch
+                                                Grid.Column="1"
+                                                AutomationId="LiveIntermediateSwitch"
+                                                VerticalOptions="Center"
+                                                IsToggled="{Binding Shown}"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                            <Label
+                                Style="{StaticResource Hint}"
+                                AutomationId="LiveNoTrackText"
+                                IsVisible="{Binding HasNoLiveTrack}"
+                                Text="{x:Static strings:AppResources.LiveNoTrack}"/>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+                <Label Style="{StaticResource Hint}" Text="{x:Static strings:AppResources.LiveHint}"/>
 
             </VerticalStackLayout>
         </ScrollView>

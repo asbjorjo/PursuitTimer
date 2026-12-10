@@ -6,6 +6,8 @@ namespace PursuitTimer.Tests;
 public class LiveSessionTrackerTests
 {
     private static readonly LiveSplitSource PursuitLines = new LiveSplitSource.Points(new HashSet<Guid> { Green, Red });
+    private static readonly LiveSplitSource GreenLine = new LiveSplitSource.Points(new HashSet<Guid> { Green });
+    private static readonly LiveSplitSource AllPoints = new LiveSplitSource.Points(new HashSet<Guid> { Green, Red, Start200 });
 
     private static LiveSessionTracker Tracking(IEnumerable<LiveSample> samples, IEnumerable<LiveEntry> entries = null)
     {
@@ -32,11 +34,11 @@ public class LiveSessionTrackerTests
     }
 
     [Fact]
-    public void EveryPoint_GivesASplitPerPassing()
+    public void AllPoints_GiveASplitPerPassing()
     {
         LiveSessionTracker tracker = Tracking(PursuitSamples(0, 9, 12, 17.5));
 
-        TimingSession session = tracker.ToTimingSession(LiveSplitSource.EveryPoint, null);
+        TimingSession session = tracker.ToTimingSession(AllPoints, null);
 
         Assert.Equal([9, 3, 5.5], Seconds(session));
     }
@@ -83,7 +85,7 @@ public class LiveSessionTrackerTests
         tracker.Apply(new LiveSampleReceived(Sample(1, Green, Red, 0, 9.4)), out _);
         tracker.Apply(new LiveSampleReceived(Sample(2, Red, Start200, 9.4, 12)), out _);
 
-        Assert.Equal([9.4, 2.6], Seconds(tracker.ToTimingSession(LiveSplitSource.EveryPoint, null)));
+        Assert.Equal([9.4, 2.6], Seconds(tracker.ToTimingSession(AllPoints, null)));
     }
 
     [Fact]
@@ -97,7 +99,7 @@ public class LiveSessionTrackerTests
         Assert.True(changed);
         Assert.Equal(2, tracker.Samples.Count);
         Assert.Empty(tracker.Entries);
-        Assert.Equal([9, 3], Seconds(tracker.ToTimingSession(LiveSplitSource.EveryPoint, null)));
+        Assert.Equal([9, 3], Seconds(tracker.ToTimingSession(AllPoints, null)));
     }
 
     [Fact]
@@ -228,7 +230,78 @@ public class LiveSessionTrackerTests
     public void PointSources_CompareByTheirPoints()
     {
         Assert.Equal(PursuitLines, new LiveSplitSource.Points(new HashSet<Guid> { Red, Green }));
-        Assert.NotEqual(PursuitLines, LiveSplitSource.EveryPoint);
+        Assert.NotEqual(PursuitLines, LiveSplitSource.Points.FirstPassed);
+    }
+
+    [Fact]
+    public void LapLine_OtherPointsDontSplit()
+    {
+        LiveSessionTracker tracker = Tracking(PursuitSamples(0, 9, 12, 17.5, 26.6));
+
+        // Laps green to green count towards the target as a whole.
+        TimingSession session = tracker.ToTimingSession(GreenLine, Target(17));
+
+        Assert.Equal([17.5], Seconds(session));
+        Assert.Equal([0.5], session.Splits.Select(x => Math.Round(x.DeltaTarget.TotalSeconds, 3)));
+    }
+
+    [Fact]
+    public void Intermediate_IsTheTimeSinceTheLastLapPassing()
+    {
+        // green 0, red 9, 200 m 12, green 17.5, red 26.6, 200 m 30
+        LiveSessionTracker tracker = Tracking(PursuitSamples(0, 9, 12, 17.5, 26.6, 30));
+
+        LiveIntermediate intermediate = tracker.Intermediate(GreenLine);
+
+        Assert.Equal(Start200, intermediate.CoursePointId);
+        Assert.Equal(T0.UtcDateTime.AddSeconds(30), intermediate.Time);
+        Assert.Equal(12.5, Math.Round(intermediate.SinceLap.TotalSeconds, 3));
+    }
+
+    [Fact]
+    public void Intermediate_IsNullAtTheLapLineOrBeforeIt()
+    {
+        Assert.Null(Tracking(PursuitSamples(0, 9, 12, 17.5)).Intermediate(GreenLine));
+        Assert.Null(Tracking([Sample(1, Red, Start200, 0, 3)]).Intermediate(GreenLine));
+        Assert.Null(new LiveSessionTracker().Intermediate(GreenLine));
+        Assert.Null(Tracking(PursuitSamples(0, 9)).Intermediate(new LiveSplitSource.Item(Lap250)));
+    }
+
+    [Fact]
+    public void HiddenPoints_ShowNoIntermediate()
+    {
+        // green 0, red 9, 200 m 12, green 17.5, red 26.6, 200 m 30
+        LiveSessionTracker tracker = Tracking(PursuitSamples(0, 9, 12, 17.5, 26.6, 30));
+        LiveSplitSource hiding200 = new LiveSplitSource.Points(new HashSet<Guid> { Green }, new HashSet<Guid> { Start200 });
+
+        // Past the 200 m start, the red line is still the newest shown.
+        Assert.Equal(Red, tracker.Intermediate(hiding200).CoursePointId);
+        Assert.Equal(9.1, Math.Round(tracker.Intermediate(hiding200).SinceLap.TotalSeconds, 3));
+        Assert.Null(Tracking(PursuitSamples(0, 9, 12, 17.5, 26.6, 30)).Intermediate(
+            new LiveSplitSource.Points(new HashSet<Guid> { Green }, new HashSet<Guid> { Red, Start200 })));
+    }
+
+    [Fact]
+    public void FirstPassed_TriggersLapsWhenNoPointIsKnown()
+    {
+        // Starts at red: red 0, 200 m 3, green 11.5, red 20.6
+        LiveSessionTracker tracker = Tracking([Sample(1, Red, Start200, 0, 3), Sample(2, Start200, Green, 3, 11.5), Sample(3, Green, Red, 11.5, 20.6)]);
+
+        Assert.Equal([20.6], Seconds(tracker.ToTimingSession(LiveSplitSource.Points.FirstPassed, null)));
+        Assert.Null(tracker.Intermediate(LiveSplitSource.Points.FirstPassed));
+    }
+
+    [Fact]
+    public void Since_HidesEarlierPassingsAndResults()
+    {
+        LiveSessionTracker tracker = Tracking(PursuitSamples(0, 9, 12, 17.5, 26.6, 30, 35.2), [Entry(1, 0, 17.5), Entry(2, 17.5, 35.2)]);
+        tracker.Since = T0.AddSeconds(12);
+
+        Assert.Equal([17.7], Seconds(tracker.ToTimingSession(GreenLine, null)));
+        Assert.Equal(T0.UtcDateTime.AddSeconds(17.5), tracker.ToTimingSession(GreenLine, null).StartTime);
+
+        tracker.Since = T0.AddSeconds(17.5);
+        Assert.Equal([17.7], Seconds(tracker.ToTimingSession(new LiveSplitSource.Item(Lap250), null)));
     }
 
     private static TimingTarget Target(double seconds) => new() { Target = TimeSpan.FromSeconds(seconds) };

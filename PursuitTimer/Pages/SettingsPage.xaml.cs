@@ -13,4 +13,13 @@ public partial class SettingsPage : ContentPage
     {
         model.Appearing();
     }
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        model.Disappearing();
+    }
+
+    // The track list may have failed to load (offline): try again when it is opened.
+    private void OnTrackPickerFocused(object sender, FocusEventArgs e) => _ = model.LoadLiveFacilitiesAsync();
 }

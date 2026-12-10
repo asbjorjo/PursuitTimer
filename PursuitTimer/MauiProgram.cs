@@ -28,6 +28,20 @@ public static class MauiProgram
 		builder.Logging.AddDebug();
 #endif
 
+        // Live timing subscriptions, in builds given RevenueCat's key for their store.
+        string revenueCatKey = Helpers.LiveHelper.RevenueCatKey;
+        if (!string.IsNullOrEmpty(revenueCatKey))
+        {
+            builder.UseRevenueCat(o => o
+                .WithAndroidApiKey(revenueCatKey)
+                .WithAppleApiKey(revenueCatKey)
+                .WithAutomaticDeviceIdentifierCollectionEnabled(false)
+#if DEBUG
+                .WithDebug(true)
+#endif
+                );
+        }
+
         builder.AddPageModels();
 
         builder.ConfigureMauiHandlers(handlers =>
@@ -37,7 +51,13 @@ public static class MauiProgram
 #endif
         });
 
-        return builder.Build();
+        MauiApp app = builder.Build();
+        if (!string.IsNullOrEmpty(revenueCatKey))
+        {
+            // Handed over here rather than looked up later, so the store never misses it.
+            Helpers.LiveHelper.RevenueCat = app.Services.GetService<Plugin.RevenueCat.IRevenueCatManager>();
+        }
+        return app;
     }
 }
 

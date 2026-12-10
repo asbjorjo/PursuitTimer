@@ -145,3 +145,11 @@ where the two stores' text differs, so you can choose which to keep.
 - Secrets used: `PLAYSTORE_PASS`, `APPSTORE_SERVICE_ACCOUNT`,
   `CERTIFICATES_P12_BASE64`, `CERTIFICATES_P12_PASSWORD`, `APPSTORE_ISSUER_ID`,
   `APPSTORE_KEY_ID`, `APPSTORE_PRIVATE_KEY`.
+- Live timing subscriptions: the repository variables `REVENUECAT_GOOGLE_KEY`
+  (`goog_…`) and `REVENUECAT_APPLE_KEY` (`appl_…`), RevenueCat's public SDK
+  keys, go into alpha builds. A build without its key sells nothing and keeps
+  live timing locked. RevenueCat needs the entitlements `live_timing` and
+  `live_coach`, and a current offering with the packages `rider_monthly`,
+  `rider_yearly`, `coach_monthly` and `coach_yearly`. The coach products also
+  grant `live_timing`. Locally, pass `-p:RevenueCatKey=<key>`; RevenueCat's
+  Test Store key works in Debug builds only.

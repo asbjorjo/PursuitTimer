@@ -1,5 +1,8 @@
 namespace PursuitTimer.Live;
 
+/// <summary>A passing at a point that doesn't trigger laps, timed from the last lap passing.</summary>
+public sealed record LiveIntermediate(Guid CoursePointId, DateTime Time, TimeSpan SinceLap);
+
 /// <summary>
 /// Holds one rider's live session as the stream describes it, and turns it into a
 /// <see cref="TimingSession"/> for the timing screen.
@@ -27,6 +30,12 @@ public class LiveSessionTracker
     public IReadOnlyCollection<LiveSample> Samples => _samples.Values;
 
     public IReadOnlyCollection<LiveEntry> Entries => _entries.Values;
+
+    /// <summary>
+    /// Passings at or before this time (VeloTime's clock) happened before live timing started and
+    /// are not shown, so starting doesn't replay the session so far. Null shows every passing.
+    /// </summary>
+    public DateTimeOffset? Since { get; set; }
 
     /// <summary>The end time of the newest row, for <c>Last-Event-ID</c>.</summary>
     public DateTimeOffset? Latest { get; private set; }
@@ -106,8 +115,11 @@ public class LiveSessionTracker
     }
 
     /// <summary>
-    /// The live session as a timing session: it starts at the first chosen passing (or the first
-    /// result's start) and has one split per later passing (or result).
+    /// The live session as a timing session. With <see cref="LiveSplitSource.Points"/>, the chosen
+    /// points trigger laps: the first passing starts the session and each later one adds the whole
+    /// time since the previous one as a split. Other points don't split; see <see cref="Intermediate"/>.
+    /// With <see cref="LiveSplitSource.Item"/>, each result of the item is a split.
+    /// All times are VeloTime's passing times.
     /// </summary>
     public TimingSession ToTimingSession(LiveSplitSource source, TimingTarget target)
     {
@@ -116,15 +128,17 @@ public class LiveSessionTracker
         switch (source)
         {
             case LiveSplitSource.Points points:
-                foreach (DateTime passing in Passings(points))
+                List<Passing> passings = Passings();
+                HashSet<Guid> laps = LapPoints(points, passings);
+                foreach (Passing passing in passings.Where(x => laps.Contains(x.Point)))
                 {
-                    session.AddSplit(passing);
+                    session.AddSplit(passing.Time);
                 }
                 break;
 
             case LiveSplitSource.Item item:
                 foreach (LiveEntry entry in _entries.Values
-                    .Where(x => x.StatisticsItemId == item.StatisticsItemId)
+                    .Where(x => x.StatisticsItemId == item.StatisticsItemId && (Since is null || x.TimeEnd > Since))
                     .OrderBy(x => x.TimeEnd))
                 {
                     session.AddSplit(entry.TimeEnd.UtcDateTime, entry.Duration);
@@ -136,17 +150,46 @@ public class LiveSessionTracker
     }
 
     /// <summary>
-    /// Times the rider passed the chosen points, oldest first. Each sample starts and ends at a
-    /// passing, and consecutive samples share one, so duplicates are dropped.
+    /// When the newest passing (hidden points left out) is at another point than the lap points,
+    /// the time from the last lap passing to it; otherwise null.
     /// </summary>
-    private IEnumerable<DateTime> Passings(LiveSplitSource.Points points)
+    public LiveIntermediate Intermediate(LiveSplitSource source)
     {
-        return _samples.Values
+        if (source is not LiveSplitSource.Points points) return null;
+
+        List<Passing> passings = Passings();
+        HashSet<Guid> laps = LapPoints(points, passings);
+        passings = [.. passings.Where(x => laps.Contains(x.Point) || !points.Hidden.Contains(x.Point))];
+        if (passings.Count == 0) return null;
+
+        Passing newest = passings[^1];
+        if (laps.Contains(newest.Point)) return null;
+
+        Passing lap = passings.LastOrDefault(x => laps.Contains(x.Point));
+        return lap is null ? null : new LiveIntermediate(newest.Point, newest.Time, newest.Time - lap.Time);
+    }
+
+    private sealed record Passing(Guid Point, DateTime Time);
+
+    /// <summary>
+    /// The points the rider passed since <see cref="Since"/>, oldest first. Each sample starts and
+    /// ends at a passing, and consecutive samples share one, so duplicates are dropped.
+    /// </summary>
+    private List<Passing> Passings()
+    {
+        return [.. _samples.Values
             .SelectMany(x => new[] { (x.CoursePointStartId, x.TimeStart), (x.CoursePointEndId, x.TimeEnd) })
-            .Where(x => points.Includes(x.Item1))
-            .Select(x => x.Item2.UtcDateTime)
+            .Where(x => Since is null || x.Item2 > Since)
+            .Select(x => new Passing(x.Item1, x.Item2.UtcDateTime))
             .Distinct()
-            .Order();
+            .OrderBy(x => x.Time)];
+    }
+
+    /// <summary>The chosen points, or when none is known yet, the first point passed.</summary>
+    private static HashSet<Guid> LapPoints(LiveSplitSource.Points points, List<Passing> passings)
+    {
+        if (points.CoursePointIds.Count > 0) return [.. points.CoursePointIds];
+        return passings.Count > 0 ? [passings[0].Point] : [];
     }
 
     private bool IsFollowed(Guid riderId)

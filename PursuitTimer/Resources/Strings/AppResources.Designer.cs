@@ -527,5 +527,527 @@ namespace PursuitTimer.Resources.Strings {
                 return ResourceManager.GetString("Done", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Live-tidtaking.
+        /// </summary>
+        public static string SectionLive {
+            get {
+                return ResourceManager.GetString("SectionLive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Live fra VeloTime.
+        /// </summary>
+        public static string LiveTiming {
+            get {
+                return ResourceManager.GetString("LiveTiming", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to VeloTime-konto.
+        /// </summary>
+        public static string LiveSignInPrompt {
+            get {
+                return ResourceManager.GetString("LiveSignInPrompt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Logg inn.
+        /// </summary>
+        public static string LiveSignIn {
+            get {
+                return ResourceManager.GetString("LiveSignIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Logg ut.
+        /// </summary>
+        public static string LiveSignOut {
+            get {
+                return ResourceManager.GetString("LiveSignOut", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Logget inn som {0}.
+        /// </summary>
+        public static string LiveSignedInAs {
+            get {
+                return ResourceManager.GetString("LiveSignedInAs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Innloggingen på VeloTime mislyktes. Prøv igjen..
+        /// </summary>
+        public static string LiveSignInFailed {
+            get {
+                return ResourceManager.GetString("LiveSignInFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rytter.
+        /// </summary>
+        public static string LiveRider {
+            get {
+                return ResourceManager.GetString("LiveRider", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Meg.
+        /// </summary>
+        public static string LiveRiderMe {
+            get {
+                return ResourceManager.GetString("LiveRiderMe", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mellomtidene kommer fra banens tidtakingssløyfer i stedet for trykk. Trenere kan følge ryttere som har invitert dem på VeloTime..
+        /// </summary>
+        public static string LiveHint {
+            get {
+                return ResourceManager.GetString("LiveHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Klar.
+        /// </summary>
+        public static string LiveWaiting {
+            get {
+                return ResourceManager.GetString("LiveWaiting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Live · kobler til.
+        /// </summary>
+        public static string LiveConnecting {
+            get {
+                return ResourceManager.GetString("LiveConnecting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Live.
+        /// </summary>
+        public static string LiveConnected {
+            get {
+                return ResourceManager.GetString("LiveConnected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Live · kobler til igjen.
+        /// </summary>
+        public static string LiveReconnecting {
+            get {
+                return ResourceManager.GetString("LiveReconnecting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Logg inn på VeloTime under Sett Mål.
+        /// </summary>
+        public static string LiveSignInNeeded {
+            get {
+                return ResourceManager.GetString("LiveSignInNeeded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ingen tilgang til denne rytteren.
+        /// </summary>
+        public static string LiveNotAllowed {
+            get {
+                return ResourceManager.GetString("LiveNotAllowed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Live · pause.
+        /// </summary>
+        public static string LiveStopped {
+            get {
+                return ResourceManager.GetString("LiveStopped", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to Rundepunkt.
+        /// </summary>
+        public static string LiveLapPoint {
+            get {
+                return ResourceManager.GetString("LiveLapPoint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mellomtider.
+        /// </summary>
+        public static string LiveIntermediates {
+            get {
+                return ResourceManager.GetString("LiveIntermediates", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Velg banen for å velge rundepunkt og mellomtider.
+        /// </summary>
+        public static string LiveNoTrack {
+            get {
+                return ResourceManager.GetString("LiveNoTrack", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bane.
+        /// </summary>
+        public static string LiveTrack {
+            get {
+                return ResourceManager.GetString("LiveTrack", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Henter baner fra VeloTime ….
+        /// </summary>
+        public static string LiveTracksLoading {
+            get {
+                return ResourceManager.GetString("LiveTracksLoading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to VeloTime har ingen baner..
+        /// </summary>
+        public static string LiveTracksNone {
+            get {
+                return ResourceManager.GetString("LiveTracksNone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} baner fra VeloTime..
+        /// </summary>
+        public static string LiveTracksFound {
+            get {
+                return ResourceManager.GetString("LiveTracksFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fikk ikke hentet banene fra VeloTime: {0}. Åpne Bane for å prøve igjen..
+        /// </summary>
+        public static string LiveTracksFailed {
+            get {
+                return ResourceManager.GetString("LiveTracksFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fikk ikke hentet banens tidspunkter: {0}. Velg banen igjen for å prøve på nytt..
+        /// </summary>
+        public static string LiveTrackFailed {
+            get {
+                return ResourceManager.GetString("LiveTrackFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Banen har ingen tidspunkter i VeloTime..
+        /// </summary>
+        public static string LiveTrackNoPoints {
+            get {
+                return ResourceManager.GetString("LiveTrackNoPoints", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} tidspunkter på banen..
+        /// </summary>
+        public static string LiveTrackPoints {
+            get {
+                return ResourceManager.GetString("LiveTrackPoints", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Live-tidtaking fra VeloTime.
+        /// </summary>
+        public static string PaywallHeading {
+            get {
+                return ResourceManager.GetString("PaywallHeading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Live-tidtaking for trenere.
+        /// </summary>
+        public static string PaywallCoachHeading {
+            get {
+                return ResourceManager.GetString("PaywallCoachHeading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mellomtidene dine kommer på tidsskjermen når du passerer banens tidtakingssløyfer, med målfarger, oppsummering og historikk. Ingen trykking..
+        /// </summary>
+        public static string PaywallPitch {
+            get {
+                return ResourceManager.GetString("PaywallPitch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Følg rytterne som har invitert deg som trener på VeloTime live, i tillegg til deg selv..
+        /// </summary>
+        public static string PaywallCoachPitch {
+            get {
+                return ResourceManager.GetString("PaywallCoachPitch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Abonnement kan ikke kjøpes i denne versjonen av appen ennå..
+        /// </summary>
+        public static string PaywallUnavailable {
+            get {
+                return ResourceManager.GetString("PaywallUnavailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Butikken kunne ikke vise abonnementene. Sjekk tilkoblingen og prøv igjen..
+        /// </summary>
+        public static string PaywallNoPackages {
+            get {
+                return ResourceManager.GetString("PaywallNoPackages", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Kjøpet gikk ikke gjennom. Prøv igjen, eller gjenopprett kjøp..
+        /// </summary>
+        public static string PaywallPurchaseFailed {
+            get {
+                return ResourceManager.GetString("PaywallPurchaseFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fant ikke noe abonnement å gjenopprette for denne butikkontoen..
+        /// </summary>
+        public static string PaywallNothingToRestore {
+            get {
+                return ResourceManager.GetString("PaywallNothingToRestore", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}, {1}.
+        /// </summary>
+        public static string PaywallPackageName {
+            get {
+                return ResourceManager.GetString("PaywallPackageName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rytter.
+        /// </summary>
+        public static string PaywallRider {
+            get {
+                return ResourceManager.GetString("PaywallRider", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Trener.
+        /// </summary>
+        public static string PaywallCoach {
+            get {
+                return ResourceManager.GetString("PaywallCoach", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to månedlig.
+        /// </summary>
+        public static string PaywallMonthly {
+            get {
+                return ResourceManager.GetString("PaywallMonthly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to årlig.
+        /// </summary>
+        public static string PaywallYearly {
+            get {
+                return ResourceManager.GetString("PaywallYearly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} per måned.
+        /// </summary>
+        public static string PaywallPerMonth {
+            get {
+                return ResourceManager.GetString("PaywallPerMonth", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} per år.
+        /// </summary>
+        public static string PaywallPerYear {
+            get {
+                return ResourceManager.GetString("PaywallPerYear", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} dager gratis, fornyes deretter til du sier opp.
+        /// </summary>
+        public static string PaywallTrial {
+            get {
+                return ResourceManager.GetString("PaywallTrial", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fornyes til du sier opp.
+        /// </summary>
+        public static string PaywallRenews {
+            get {
+                return ResourceManager.GetString("PaywallRenews", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Abonner.
+        /// </summary>
+        public static string PaywallSubscribe {
+            get {
+                return ResourceManager.GetString("PaywallSubscribe", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Gjenopprett kjøp.
+        /// </summary>
+        public static string PaywallRestore {
+            get {
+                return ResourceManager.GetString("PaywallRestore", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ikke nå.
+        /// </summary>
+        public static string PaywallNotNow {
+            get {
+                return ResourceManager.GetString("PaywallNotNow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Vilkår for bruk.
+        /// </summary>
+        public static string PaywallTerms {
+            get {
+                return ResourceManager.GetString("PaywallTerms", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Personvern.
+        /// </summary>
+        public static string PaywallPrivacy {
+            get {
+                return ResourceManager.GetString("PaywallPrivacy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Betalingen belastes butikkontoen din. Abonnementet fornyes automatisk med mindre det sies opp minst 24 timer før perioden er over. Administrer eller si opp i butikkens kontoinnstillinger..
+        /// </summary>
+        public static string PaywallFinePrint {
+            get {
+                return ResourceManager.GetString("PaywallFinePrint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Abonnement trengs.
+        /// </summary>
+        public static string LiveSubscriptionNeeded {
+            get {
+                return ResourceManager.GetString("LiveSubscriptionNeeded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Live-tidtaking står på pause: den trenger et abonnement..
+        /// </summary>
+        public static string LiveSubscriptionEnded {
+            get {
+                return ResourceManager.GetString("LiveSubscriptionEnded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Abonnement.
+        /// </summary>
+        public static string Subscription {
+            get {
+                return ResourceManager.GetString("Subscription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ingen.
+        /// </summary>
+        public static string SubscriptionNone {
+            get {
+                return ResourceManager.GetString("SubscriptionNone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ikke i denne versjonen.
+        /// </summary>
+        public static string SubscriptionUnavailable {
+            get {
+                return ResourceManager.GetString("SubscriptionUnavailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Velg abonnement.
+        /// </summary>
+        public static string SubscriptionChoose {
+            get {
+                return ResourceManager.GetString("SubscriptionChoose", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Administrer abonnement.
+        /// </summary>
+        public static string SubscriptionManage {
+            get {
+                return ResourceManager.GetString("SubscriptionManage", resourceCulture);
+            }
+        }
+        
     }
 }

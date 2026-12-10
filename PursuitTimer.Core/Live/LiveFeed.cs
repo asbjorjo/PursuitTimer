@@ -18,6 +18,8 @@ public enum LiveFeedStatus
     SignInNeeded,
     /// <summary>The signed-in user may not follow this rider (no longer their coach).</summary>
     NotAllowed,
+    /// <summary>The subscription live timing needs is missing, or ended before this session.</summary>
+    SubscriptionNeeded,
     /// <summary>Stopped by the app.</summary>
     Stopped,
 }
@@ -136,10 +138,15 @@ public class LiveFeed
                 // A new connection sends the whole session again: start from it.
                 first = false;
                 SetStatus(LiveFeedStatus.Connected);
-                tracker.Resync();
+                lock (tracker) tracker.Resync();
             }
 
-            if (tracker.Apply(liveEvent, out bool newSession))
+            bool changed;
+            bool newSession;
+            // Readers on other threads lock the tracker too.
+            lock (tracker) changed = tracker.Apply(liveEvent, out newSession);
+
+            if (changed)
             {
                 SessionChanged?.Invoke(this, newSession);
             }
