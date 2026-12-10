@@ -82,7 +82,7 @@ jobs:
           -p:AndroidPackageFormat=apk
 
       - name: Keep the APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: screenshot-apk
           retention-days: 1
@@ -179,14 +179,14 @@ jobs:
             PURSUITTIMER_UITEST_LOCALE=en-US PURSUITTIMER_SCREENSHOTS="$SHOTS/en-US/images/${{ matrix.folder }}" dotnet test --project PursuitTimer.UITests --no-build --filter-class PursuitTimer.UITests.StoreScreenshots --report-xunit-trx --results-directory TestResults; status=$?; adb logcat -d > logcat-en-US.txt; grep -A40 "FATAL EXCEPTION" logcat-en-US.txt | head -n 120; grep -E "pursuittimer|crc64|Maui|mono|DOTNET|System\.[A-Za-z.]*Exception" logcat-en-US.txt | tail -n 150; exit $status
 
       - name: Upload screenshots
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: store-screenshots-play-${{ matrix.folder }}
           path: store-screenshots
 
       - name: Upload logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: screenshot-logs-${{ matrix.folder }}
           path: |
@@ -317,7 +317,7 @@ jobs:
       # Also after a failure, so the devices that finished are kept.
       - name: Upload screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: store-screenshots-appstore
           if-no-files-found: ignore
@@ -325,7 +325,7 @@ jobs:
 
       - name: Upload logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: screenshot-logs-ios
           path: |
@@ -340,7 +340,7 @@ jobs:
     name: Collect screenshots
     steps:
       - name: Merge into one artifact
-        uses: actions/upload-artifact/merge@v4
+        uses: actions/upload-artifact/merge@v7
         with:
           name: store-screenshots
           pattern: store-screenshots-*
