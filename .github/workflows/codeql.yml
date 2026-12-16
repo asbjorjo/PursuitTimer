@@ -60,6 +60,13 @@ jobs:
       with:
         fetch-depth: ${{ (matrix.language != 'csharp' && 1) || 0 }}
 
+    - name: Setup Java
+      if: matrix.language == 'csharp'
+      uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: '21'
+
     - name: Setup dotnet
       uses: actions/setup-dotnet@v6
       with:

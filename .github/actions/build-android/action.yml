@@ -17,6 +17,13 @@ outputs:
 runs:
   using: composite
   steps:
+    # The Android workload (37.2+, workload set 11.0.101.1) needs JDK 21.
+    - name: Setup Java
+      uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: '21'
+
     - name: Setup dotnet
       uses: actions/setup-dotnet@v4
       with:
