@@ -27,6 +27,12 @@ public class HistoryTests(AppFixture fixture) : AppTest(fixture)
         return labels.FirstOrDefault(label => label.Text.Contains("laps")) ?? labels.LastOrDefault() ?? element;
     }
 
+    /// <summary>All the text of a history row: its start time, laps, total and target.</summary>
+    private string RowText(int row) => RowText(FindAll("HistoryRow")[row]);
+
+    private static string RowText(AppiumElement row) => string.Join(" | ",
+        row.FindElements(MobileBy.ClassName("android.widget.TextView")).Select(label => label.Text));
+
     [Fact]
     public void Reset_MovesSessionIntoHistory()
     {
@@ -84,11 +90,19 @@ public class HistoryTests(AppFixture fixture) : AppTest(fixture)
         ArchiveSession(1);
         int before = HistoryCount();
         Assert.True(before >= 2);
-        // Lap count and total time to the millisecond tell sessions apart. Rows
-        // below the screen scroll in as one goes, so the row count alone can't.
+        // Rows below the screen scroll in as one goes, so the row count alone
+        // can't tell that a row went. Nor can the swiped row's text: earlier tests
+        // leave 1 lap sessions with the same time to the millisecond further down.
+        // So the rows that followed the swiped one must move up into its place.
         string gone = RowLabel(1).Text;
-        bool Deleted() => FindAll("HistoryRow").Count == before - 1
-            || !App.FindElements(MobileBy.ClassName("android.widget.TextView")).Any(e => e.Text == gone);
+        string[] following = Enumerable.Range(2, Math.Min(3, before - 2)).Select(RowText).ToArray();
+        bool Deleted()
+        {
+            IReadOnlyList<AppiumElement> rows = FindAll("HistoryRow");
+            if (rows.Count == before - 1) return true;
+            if (following.Length == 0 || rows.Count < following.Length + 1) return false;
+            return following.Select((text, i) => RowText(rows[i + 1]) == text).All(same => same);
+        }
 
         // On a device the row must be dragged far and let go before it stays open,
         // and Delete only works once it has. A short drag springs back, and a tap
