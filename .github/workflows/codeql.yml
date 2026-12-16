@@ -67,10 +67,13 @@ jobs:
         distribution: temurin
         java-version: '21'
 
+    # Install the exact SDK from global.json. The CodeQL autobuilder builds with
+    # that SDK, and downloads its own copy (without the MAUI workloads) when the
+    # runner image doesn't already have it.
     - name: Setup dotnet
       uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: 11
+        global-json-file: global.json
 
     - if: matrix.language == 'csharp'
       run: |
