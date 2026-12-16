@@ -128,7 +128,7 @@ jobs:
           previous-tags: beta/*
 
       - name: Keep the notes
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: beta-notes
           path: notes-*.txt
@@ -171,7 +171,7 @@ jobs:
           keystore-password: ${{ secrets.PLAYSTORE_PASS }}
 
       - name: Keep the AAB
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: android-beta-${{ needs.prepare.outputs.version }}
           path: ${{ steps.build.outputs.aab }}
@@ -243,7 +243,7 @@ jobs:
           appstore-private-key: ${{ secrets.APPSTORE_PRIVATE_KEY }}
 
       - name: Keep the IPA
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ios-beta-${{ needs.prepare.outputs.version }}
           path: ${{ steps.build.outputs.ipa }}
